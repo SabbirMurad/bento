@@ -239,12 +239,108 @@ function loadBookmarks(callback) {
     });
 }
 
+// Must match the 64px `gap` on #bookmark-container in bookmark.css — that
+// gap is what actually renders the space, this is what keeps content from
+// being laid out into it in the first place.
+const MIN_BAR_GAP = 64;
+
+// Matches .container's own `gap` in bookmark.css: the space the overflow
+// button itself needs held open once it's showing.
+const BAR_ITEM_GAP = 12;
+
+// Top-level bar items get the glass-card chip look; the same items shown
+// inside a dropdown (nested folders, or this overflow menu) don't — that
+// class carries a 30px padding meant for a standalone chip, not a menu row.
+// Toggle it to match wherever the item currently lives.
+function setTopLevelChrome(item, isTopLevel) {
+    const target = item.classList.contains("bookmark-folder")
+        ? item.querySelector(".folder-title")
+        : item;
+    target.classList.toggle("glass-card", isTopLevel);
+}
+
+function createOverflowFolder() {
+    const folder = document.createElement("div");
+    folder.className = "bookmark-folder bookmark-overflow";
+
+    const title = document.createElement("div");
+    title.className = "folder-title glass-card";
+    title.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none">
+            <defs><style>.cls-chevron{stroke:var(--bookmark-text-color);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}</style></defs>
+            <polyline class="cls-chevron" points="13 17 18 12 13 7"></polyline>
+            <polyline class="cls-chevron" points="6 17 11 12 6 7"></polyline>
+        </svg>
+    `;
+
+    const children = document.createElement("div");
+    children.className = "bookmark-children glass-card";
+
+    folder.appendChild(title);
+    folder.appendChild(children);
+    attachSmartHover(folder, children, true);
+
+    return { folder, children };
+}
+
+// Chrome's bookmarks bar hides whichever trailing items don't fit before the
+// gap it keeps clear for "Other bookmarks", behind a ">>" menu, rather than
+// wrapping. Re-run on every resize: it always resets to the full item order
+// first and re-measures, so items move back out of the overflow menu once
+// there's room for them again.
+function layoutBookmarkBar(bookmarkContainer, mainContainer, otherContainer, overflowFolder, overflowChildren, items) {
+    items.forEach((item) => {
+        mainContainer.insertBefore(item, overflowFolder);
+        setTopLevelChrome(item, true);
+    });
+    overflowFolder.style.display = "none";
+
+    if (items.length === 0) return;
+
+    const containerRect = bookmarkContainer.getBoundingClientRect();
+    const otherWidth = otherContainer.getBoundingClientRect().width;
+    const available = containerRect.width - otherWidth - MIN_BAR_GAP;
+
+    const rightEdge = (item) => item.getBoundingClientRect().right - containerRect.left;
+
+    const firstOverflow = items.findIndex((item) => rightEdge(item) > available);
+    if (firstOverflow === -1) return;
+
+    // Showing the button eats into the space left for items, so it can push
+    // one or two more of them into overflow too — re-measure against it.
+    overflowFolder.style.display = "";
+    const chevronWidth = overflowFolder.getBoundingClientRect().width;
+    const availableWithChevron = available - chevronWidth - BAR_ITEM_GAP;
+
+    let cutoff = items.findIndex((item) => rightEdge(item) > availableWithChevron);
+    if (cutoff === -1) cutoff = items.length;
+
+    for (let i = cutoff; i < items.length; i++) {
+        overflowChildren.appendChild(items[i]);
+        setTopLevelChrome(items[i], false);
+    }
+}
+
 loadBookmarks((tree) => {
+    const bookmarkContainer = document.getElementById("bookmark-container");
     const main = renderMainBookmark(tree[0].children[0].children);
     const other = renderMainBookmark([tree[0].children[1]]);
     other.classList.add("other-bookmarks");
-    document.getElementById("bookmark-container").appendChild(main);
-    document.getElementById("bookmark-container").appendChild(other);
+    bookmarkContainer.appendChild(main);
+    bookmarkContainer.appendChild(other);
+
+    const items = [...main.children];
+    const { folder: overflowFolder, children: overflowChildren } = createOverflowFolder();
+    main.appendChild(overflowFolder);
+
+    const relayout = () => layoutBookmarkBar(bookmarkContainer, main, other, overflowFolder, overflowChildren, items);
+    relayout();
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(relayout, 100);
+    });
 });
 
 

@@ -1,3 +1,13 @@
+/* Chrome's own bookmarks bar never wraps to a second line: once the bar runs
+   out of room it collapses the trailing items into a ">>" overflow menu
+   instead (see .bookmark-overflow, wired up in bookmark.js). nowrap here
+   commits to that model instead of letting the row grow tall.
+
+   64px is the floor bookmark.js is written against (MIN_BAR_GAP there) — the
+   two values have to move together. gap is a minimum in flexbox even under
+   justify-content: space-between, so this is what keeps "Other bookmarks"
+   from crowding the last visible item when the bar is nearly empty; the JS
+   is what keeps it from being violated when the bar is full. */
 #bookmark-container {
   top: 12px;
   left: 12px;
@@ -7,8 +17,8 @@
   width: calc(100% - 24px);
   justify-content: space-between;
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  flex-wrap: nowrap;
+  gap: 64px;
   z-index: 10;
 }
 
@@ -21,7 +31,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 #bookmark-container .container .bookmark-item {
@@ -209,6 +219,16 @@
   width: 16px;
   height: 16px;
   user-select: none;
+}
+
+/* The ">>" button bookmark.js shows once items stop fitting before the
+   64px gap to "Other bookmarks". Sized like a folder chip with its text
+   dropped so it reads as a peer of the items it is standing in for, not a
+   stray icon. bookmark.js toggles this element's own style.display between
+   "none" and "" to show/hide it — nothing to set here, a class rule would
+   only fight that toggle. */
+#bookmark-container .container .bookmark-folder.bookmark-overflow {
+  flex-shrink: 0;
 }
 
 #bookmark-container .container .bookmark-folder .bookmark-children > [data-bm-id] {
