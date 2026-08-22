@@ -7,12 +7,6 @@
 // window resizes, which a hard left offset would not.
 const ARRANGE_SNAP = 14;
 
-// Each notch of the wheel is a proportion of the current scale rather than a
-// fixed amount, so getting from 0.2 to 1 takes about as many notches as
-// getting from 1 to 5. A fixed step fine enough to be usable at 0.2 would be
-// an eternity of scrolling at the top of the range.
-const ARRANGE_SCALE_STEP = 1.05;
-
 // How long a value reads out for after it stops changing.
 const ARRANGE_READOUT_LINGER = 1400;
 
@@ -73,19 +67,69 @@ function showReadout(text) {
 // slider does, so whichever you reach for, the other is showing the same
 // number by the time you look at it.
 
-// Not passive: the point of the handler is to take the wheel off the page.
-// Ctrl held is the browser's own zoom — and a trackpad pinch — which is left
-// alone rather than quietly turned into something else.
-document.getElementById('clock-position-wrapper').addEventListener('wheel', e => {
-    if (!document.body.classList.contains('arranging') || e.ctrlKey) return;
-    e.preventDefault();
+// Four grips at the clock's own edges — Figma/Photoshop-style direct
+// manipulation in place of the old scroll-to-scale control. The clock has
+// only one size knob (--clock-scale, applied as zoom — see clock.css), so
+// all four grips drive the same value; which one differs only in which axis
+// it reads and which direction counts as growing.
+const CLOCK_RESIZE_HANDLES = [
+    { edge: 'top', axis: 'y', sign: -1, centerClass: 'vertical-center' },
+    { edge: 'bottom', axis: 'y', sign: 1, centerClass: 'vertical-center' },
+    { edge: 'left', axis: 'x', sign: -1, centerClass: 'horizontal-center' },
+    { edge: 'right', axis: 'x', sign: 1, centerClass: 'horizontal-center' },
+];
 
-    const step = e.deltaY < 0 ? ARRANGE_SCALE_STEP : 1 / ARRANGE_SCALE_STEP;
-    const scale = applyClockScale(clockScale * step);
+let clockResize = null;
 
-    localStorage.setItem('clock-scale', scale);
-    showReadout(`${scale}×`);
-}, { passive: false });
+CLOCK_RESIZE_HANDLES.forEach(({ edge, axis, sign, centerClass }) => {
+    const handle = clockPositionWrapper.querySelector(`.clock-resize-handle[data-edge="${edge}"]`);
+
+    handle.addEventListener('pointerdown', e => {
+        if (!document.body.classList.contains('arranging')) return;
+
+        // The wrapper underneath is a drag target — same reason the search
+        // grip below stops the event here.
+        e.stopPropagation();
+        e.preventDefault();
+
+        const rect = clockPositionWrapper.getBoundingClientRect();
+
+        clockResize = {
+            startPos: axis === 'x' ? e.clientX : e.clientY,
+            startExtent: axis === 'x' ? rect.width : rect.height,
+            startScale: clockScale,
+            // Same reasoning as searchResize.factor further down: a centred
+            // clock grows from its middle, so the edge under the pointer
+            // only travels half as far as the box actually grows, and the
+            // factor makes up the difference so the grip tracks the cursor.
+            factor: clockPositionWrapper.classList.contains(centerClass) ? 2 : 1,
+        };
+
+        handle.setPointerCapture(e.pointerId);
+        clockPositionWrapper.classList.add('arrange-resizing');
+    });
+
+    handle.addEventListener('pointermove', e => {
+        if (!clockResize) return;
+
+        const pos = axis === 'x' ? e.clientX : e.clientY;
+        const travelled = (pos - clockResize.startPos) * sign * clockResize.factor;
+        const ratio = (clockResize.startExtent + travelled) / clockResize.startExtent;
+        const scale = applyClockScale(clockResize.startScale * ratio);
+
+        showReadout(`${scale}×`);
+    });
+
+    ['pointerup', 'pointercancel'].forEach(type => handle.addEventListener(type, () => {
+        if (!clockResize) return;
+        clockResize = null;
+
+        clockPositionWrapper.classList.remove('arrange-resizing');
+        // Saved on the way out rather than on every move: one write, and one
+        // push through sync.js, for the whole drag.
+        localStorage.setItem('clock-scale', clockScale);
+    }));
+});
 
 let searchResize = null;
 

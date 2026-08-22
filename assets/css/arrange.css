@@ -186,6 +186,59 @@ body.arranging .arrange-target.arrange-resizing {
   transition: none !important;
 }
 
+/* The clock's four resize grips — one per edge, Figma/Photoshop-style, in
+   place of the old scroll-to-scale control. Same dot as the search bar's
+   grip, just one on each side instead of one on the right.
+
+   #clock-position-wrapper sizes exactly to the visible (zoomed) face — see
+   the note on .clock-item in clock.css — so a grip hung 11px off its own box
+   sits 11px off the face on screen, same math as the search grip. */
+.clock-resize-handle {
+  display: none;
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1abc9c;
+  box-shadow: 0 0 0 1.5px rgba(16, 35, 31, 0.55);
+  z-index: 1;
+}
+
+/* A 10px dot is small to take hold of, so the part that answers the pointer
+   is wider than the part you can see. */
+.clock-resize-handle::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+.clock-resize-handle[data-edge="top"],
+.clock-resize-handle[data-edge="bottom"] {
+  left: 50%;
+  margin-left: -5px;
+  cursor: ns-resize;
+}
+
+.clock-resize-handle[data-edge="left"],
+.clock-resize-handle[data-edge="right"] {
+  top: 50%;
+  margin-top: -5px;
+  cursor: ew-resize;
+}
+
+.clock-resize-handle[data-edge="top"] { top: -11px; }
+.clock-resize-handle[data-edge="bottom"] { bottom: -11px; }
+.clock-resize-handle[data-edge="left"] { left: -11px; }
+.clock-resize-handle[data-edge="right"] { right: -11px; }
+
+/* The blanket rule near the top of this file takes pointer events off
+   everything inside a widget so nothing can swallow a drag. The grips are
+   the exception, same as the search bar's. */
+body.arranging #clock-position-wrapper .clock-resize-handle {
+  display: block;
+  pointer-events: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #arrange-bar,
   #arrange-bar #arrange-readout,
