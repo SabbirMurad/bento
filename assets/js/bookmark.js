@@ -77,11 +77,18 @@ function positionAndShowChildren(childrenContainer, isTopLevel) {
     childrenContainer.style.visibility = '';
 }
 
+// isTopLevel is stored on the folder itself, and read fresh on every hover,
+// rather than captured once here — a folder that started life on the bar
+// stops being top-level once bookmark.js's overflow menu relocates it one
+// level deeper (see setTopLevelChrome), and its flyout has to switch from
+// "bar folder near the screen edge" positioning to "nested flyout" or it
+// opens on top of its own siblings instead of beside them.
 function attachSmartHover(folder, childrenContainer, isTopLevel) {
+    folder._isTopLevel = isTopLevel;
     let springTimer = null;
 
     folder.addEventListener('mouseenter', () => {
-        positionAndShowChildren(childrenContainer, isTopLevel);
+        positionAndShowChildren(childrenContainer, folder._isTopLevel);
     });
 
     folder.addEventListener('mouseleave', () => {
@@ -95,7 +102,7 @@ function attachSmartHover(folder, childrenContainer, isTopLevel) {
         folder.classList.add('bm-drop-target');
         if (springTimer) return;
         springTimer = setTimeout(() => {
-            positionAndShowChildren(childrenContainer, isTopLevel);
+            positionAndShowChildren(childrenContainer, folder._isTopLevel);
             springTimer = null;
         }, 600);
     });
@@ -252,11 +259,17 @@ const BAR_ITEM_GAP = 12;
 // inside a dropdown (nested folders, or this overflow menu) don't — that
 // class carries a 30px padding meant for a standalone chip, not a menu row.
 // Toggle it to match wherever the item currently lives.
+//
+// A folder also gets its own flyout's positioning switched here: see the
+// comment on attachSmartHover for why that has to track the same move.
 function setTopLevelChrome(item, isTopLevel) {
-    const target = item.classList.contains("bookmark-folder")
-        ? item.querySelector(".folder-title")
-        : item;
-    target.classList.toggle("glass-card", isTopLevel);
+    if (!item.classList.contains("bookmark-folder")) {
+        item.classList.toggle("glass-card", isTopLevel);
+        return;
+    }
+
+    item.querySelector(".folder-title").classList.toggle("glass-card", isTopLevel);
+    item._isTopLevel = isTopLevel;
 }
 
 function createOverflowFolder() {
