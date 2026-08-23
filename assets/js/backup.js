@@ -10,6 +10,10 @@
 const BACKUP_FORMAT = 'bento-backup';
 const BACKUP_VERSION = 1;
 
+// Marks a preset that has been applied but not yet confirmed — see the
+// "Preset preview" section near the bottom of this file.
+const PENDING_PRESET_KEY = 'bento-pending-preset';
+
 const exportSettingsBtn = document.getElementById('export-settings');
 const importSettingsBtn = document.getElementById('import-settings');
 const importSettingsFile = document.getElementById('import-settings-file');
@@ -34,7 +38,10 @@ async function buildBackup() {
         const key = localStorage.key(i);
         // The sync stamp describes this machine's relationship to
         // chrome.storage.sync, which means nothing on the machine restoring it.
-        if (key !== SETTINGS_STAMP_KEY) settings[key] = localStorage.getItem(key);
+        // The pending-preset marker is this tab's own bookkeeping, not a setting.
+        if (key !== SETTINGS_STAMP_KEY && key !== PENDING_PRESET_KEY) {
+            settings[key] = localStorage.getItem(key);
+        }
     }
 
     let synced = {};
@@ -216,9 +223,17 @@ async function applyPreset(file, name) {
         if (!response.ok) throw new Error(`${file} is missing from this build.`);
 
         const backup = await response.json();
-        await restoreBackup(backup);
 
-        showPresetStatus(`${name} applied. Reloading…`);
+        // What is here right now, so a preview that gets cancelled has
+        // something to come back to. Read before restoreBackup touches
+        // anything, written after — restoreBackup starts by clearing
+        // localStorage and this needs to survive that.
+        const revertTo = await buildBackup();
+        closeSettings();
+        await restoreBackup(backup);
+        localStorage.setItem(PENDING_PRESET_KEY, JSON.stringify({ name, revertTo }));
+
+        showPresetStatus(`Previewing ${name}. Reloading…`);
         setTimeout(() => location.reload(), 400);
     } catch (error) {
         showPresetStatus(`Could not apply ${name}: ${error.message}`, true);
@@ -256,3 +271,58 @@ function renderPresetGallery() {
 }
 
 if (presetGallery) renderPresetGallery();
+
+// ---------------------------
+// Preset preview confirmation
+// ---------------------------
+// applyPreset already commits the preset — settings, sync, IndexedDB — the
+// moment it runs, same as import. What is missing without this section is a
+// way back out: the marker it leaves behind is what turns that commit into
+// something a person gets to approve or undo on the very next load, while the
+// snapshot taken before still exists to return to.
+const presetConfirmBar = document.getElementById('preset-confirm-bar');
+const presetConfirmName = document.getElementById('preset-confirm-name');
+const presetConfirmKeep = document.getElementById('preset-confirm-keep');
+const presetConfirmCancel = document.getElementById('preset-confirm-cancel');
+
+function checkPendingPreset() {
+    const raw = localStorage.getItem(PENDING_PRESET_KEY);
+    if (!raw) return;
+
+    let pending;
+    try {
+        pending = JSON.parse(raw);
+    } catch {
+        localStorage.removeItem(PENDING_PRESET_KEY);
+        return;
+    }
+
+    // A preview gets exactly the one load it was reloaded for to be kept or
+    // reverted. Finding the marker still here on a later load — a plain
+    // refresh, a closed tab reopened — means that load came and went with
+    // neither, so it is treated the same as clicking Revert rather than left
+    // to linger indefinitely.
+    if (pending.shown) {
+        localStorage.removeItem(PENDING_PRESET_KEY);
+        restoreBackup(pending.revertTo).then(() => location.reload());
+        return;
+    }
+    pending.shown = true;
+    localStorage.setItem(PENDING_PRESET_KEY, JSON.stringify(pending));
+
+    presetConfirmName.textContent = pending.name;
+    document.body.classList.add('previewing-preset');
+
+    presetConfirmKeep.onclick = () => {
+        localStorage.removeItem(PENDING_PRESET_KEY);
+        document.body.classList.remove('previewing-preset');
+    };
+
+    presetConfirmCancel.onclick = async () => {
+        document.body.classList.remove('previewing-preset');
+        await restoreBackup(pending.revertTo);
+        location.reload();
+    };
+}
+
+if (presetConfirmBar) checkPendingPreset();

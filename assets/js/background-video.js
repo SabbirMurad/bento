@@ -415,6 +415,7 @@ async function renderVideoGallery() {
               ${fromVideo
                 ? '<video class="background" muted playsinline preload="metadata"></video>'
                 : '<img class="background">'}
+              <div class="item-loader"></div>
               <div class="overlay"></div>
               <img src="/assets/icon/check-circle.svg" class="check">
               ${video.type === "preset" ? '' : '<button class="remove" type="button" title="Remove">&times;</button>'}
@@ -423,6 +424,8 @@ async function renderVideoGallery() {
         `;
 
         const background = item.querySelector('.background');
+        const loader = item.querySelector('.item-loader');
+        const hideLoader = () => loader.remove();
 
         if (fromVideo) {
             background.addEventListener('loadedmetadata', () => {
@@ -430,8 +433,13 @@ async function renderVideoGallery() {
                 // shorter than a second still shows something.
                 background.currentTime = Math.min(1, background.duration / 2 || 0);
             }, { once: true });
+            // The frame is not actually on screen until the seek above lands.
+            background.addEventListener('seeked', hideLoader, { once: true });
+            background.addEventListener('error', hideLoader, { once: true });
             background.src = video.videoSrc;
         } else {
+            background.addEventListener('load', hideLoader, { once: true });
+            background.addEventListener('error', hideLoader, { once: true });
             background.src = video.type === "user"
                 ? URL.createObjectURL(video.thumbnail)
                 : video.thumbnail;

@@ -248,6 +248,21 @@
         <button id="arrange-done" type="button">Done</button>
       </div>
 
+      <!-- Shown after a preset is applied, while it is only a preview -->
+      <div id="preset-confirm-bar" class="glass-card">
+        <span>Previewing <strong id="preset-confirm-name"></strong></span>
+        <button id="preset-confirm-cancel" type="button" class="secondary">
+          Revert
+        </button>
+        <button id="preset-confirm-keep" type="button" class="preset-unlock-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+          </svg>
+          Unlock
+        </button>
+      </div>
+
       <!-- Console -->
       <div
         class="settings-container glass-card"
@@ -293,7 +308,6 @@
         <div id="settings-sidebar" class="sidebar glass-card">
           <ul class="tabs">
             <li class="active" setting-btn="general">General</li>
-            <li setting-btn="preset">Preset</li>
             <li setting-btn="background">Background</li>
             <li setting-btn="clock">Clock</li>
             <li setting-btn="bookmark">Bookmark</li>
@@ -302,6 +316,17 @@
             <li setting-btn="google">Google</li>
             <li setting-btn="quote">Quote</li>
             <li setting-btn="buttons">Buttons</li>
+            <li setting-btn="preset">
+              Preset
+              <svg
+                class="premium-icon"
+                viewBox="0 0 24 24"
+                role="img"
+                aria-label="Premium feature"
+              >
+                <path d="M4 19 L4 8 L8 13 L12 6 L16 13 L20 8 L20 19 Z" />
+              </svg>
+            </li>
           </ul>
           <!-- The panes scroll on their own so the rail beside them stays
                put. Adding a tab is one <li> above and one .item-wrapper in
@@ -1010,12 +1035,35 @@
             item-name="preset"
           >
             <p>Apply a ready-made setup</p>
+            <div class="preset-price-row">
+              <p class="preset-price">
+                $2 <span>Only, One time purchase</span>
+              </p>
+              <button
+                id="preset-unlock-btn"
+                type="button"
+                class="preset-unlock-btn"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+                </svg>
+                Unlock
+              </button>
+            </div>
+            <p class="settings-note">
+              There is no design here that you cannot do yourself for free —
+              you do not need to buy this preset section. Only buy this if
+              you want to support the development of this extension.
+            </p>
             <div class="preset-gallery"></div>
             <span
               id="preset-status"
               class="settings-status"
               role="status"
             ></span>
+
+            <p class="preset-more">More coming soon.</p>
           </div>
           </div>
         </div>
