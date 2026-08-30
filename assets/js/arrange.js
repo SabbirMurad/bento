@@ -173,6 +173,60 @@ searchResizeHandle.addEventListener('pointermove', e => {
     localStorage.setItem('search-width', searchRestWidth);
 }));
 
+// The quote's two side grips — only x, since its box has no height knob of
+// its own; the text sets that. Same dot as the clock and search bar grips,
+// just mounted on quoteWrapper instead of a dedicated position wrapper,
+// since the quote's box is the whole widget rather than a face inside one.
+const QUOTE_RESIZE_HANDLES = [
+    { edge: 'left', sign: -1 },
+    { edge: 'right', sign: 1 },
+];
+
+let quoteResize = null;
+
+QUOTE_RESIZE_HANDLES.forEach(({ edge, sign }) => {
+    const handle = quoteWrapper.querySelector(`.quote-resize-handle[data-edge="${edge}"]`);
+    if (!handle) return;
+
+    handle.addEventListener('pointerdown', e => {
+        if (!document.body.classList.contains('arranging')) return;
+
+        // The wrapper underneath is a drag target — same reason the search
+        // grip stops the event here.
+        e.stopPropagation();
+        e.preventDefault();
+
+        quoteResize = {
+            startX: e.clientX,
+            startWidth: quoteMaxWidth,
+            // A centred quote grows from its middle, so the edge under the
+            // pointer only travels half as far as the box actually grows —
+            // same reasoning as searchResize.factor above.
+            factor: quoteWrapper.classList.contains('horizontal-center') ? 2 : 1,
+        };
+
+        handle.setPointerCapture(e.pointerId);
+        quoteWrapper.classList.add('arrange-resizing');
+    });
+
+    handle.addEventListener('pointermove', e => {
+        if (!quoteResize) return;
+
+        const travelled = (e.clientX - quoteResize.startX) * sign * quoteResize.factor;
+        showReadout(`${applyQuoteMaxWidth(quoteResize.startWidth + travelled)}px`);
+    });
+
+    ['pointerup', 'pointercancel'].forEach(type => handle.addEventListener(type, () => {
+        if (!quoteResize) return;
+        quoteResize = null;
+
+        quoteWrapper.classList.remove('arrange-resizing');
+        // Saved on the way out rather than on every move: one write, and one
+        // push through sync.js, for the whole drag.
+        localStorage.setItem(QUOTE_MAX_WIDTH_KEY, quoteMaxWidth);
+    }));
+});
+
 arrangeStartBtn.addEventListener('click', () => {
     // The sidebar covers the page it is about to ask you to rearrange.
     settingsOverlay.classList.remove('show');

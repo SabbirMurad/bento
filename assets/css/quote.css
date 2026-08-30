@@ -40,12 +40,36 @@
   letter-spacing: var(--quote-letter-spacing, 0px);
   line-height: 1.45;
   /* No card behind it, so it earns its separation from a busy wallpaper the
-     way the bookmarks bar does. */
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+     way the bookmarks bar does. Two layers: a tight one for edge contrast,
+     a soft wide one for lift off the image behind it. */
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.55),
+    0 2px 16px rgba(0, 0, 0, 0.45);
   /* Newlines typed in the settings box are kept; a pasted url wraps instead
      of running off the side of the screen. */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* Opening and closing marks, drawn bigger than the quote itself rather than
+   typed into the text — so they scale with the font size setting without
+   being part of what gets edited or exported. */
+#quote-text::before,
+#quote-text::after {
+  font-size: 2.4em;
+  color: #1abc9c;
+  line-height: 0;
+  vertical-align: -0.22em;
+}
+
+#quote-text::before {
+  content: "\201C";
+  margin-right: 0.06em;
+}
+
+#quote-text::after {
+  content: "\201D";
+  margin-left: 0.06em;
 }
 
 /* ---- The settings control ---- */

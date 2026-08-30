@@ -88,6 +88,11 @@ function attachSmartHover(folder, childrenContainer, isTopLevel) {
     let springTimer = null;
 
     folder.addEventListener('mouseenter', () => {
+        // An empty folder has nothing to show but its own padding — leave it
+        // closed on a plain hover. Dragging a bookmark over it still opens it
+        // below, since dropping into an empty folder is the one time it is
+        // worth opening anyway.
+        if (!childrenContainer.childElementCount) return;
         positionAndShowChildren(childrenContainer, folder._isTopLevel);
     });
 
@@ -354,6 +359,11 @@ loadBookmarks((tree) => {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(relayout, 100);
     });
+
+    // Same two groups the bar itself shows — the bookmarks bar's own
+    // children, plus "Other bookmarks" as one more folder — just laid out
+    // as a list instead of a row.
+    renderBookmarkSidebar([...tree[0].children[0].children, tree[0].children[1]]);
 });
 
 
@@ -464,3 +474,120 @@ function renderBookmarkChildren(nodes, folderId) {
 
     return container;
 }
+
+// ---------------------------
+// Compact View
+// ---------------------------
+// A checkbox in Settings collapses the bar to a single icon. Its hover
+// flyouts have nowhere to hang off that one icon, so the tree opens in a
+// sidebar instead — the same two groups the bar shows, drawn as a plain
+// scrollable list.
+function renderSidebarNode(node) {
+    if (node.url) {
+        const item = document.createElement("a");
+        item.setAttribute("href", node.url);
+        item.className = "bookmark-sidebar-item";
+        item.innerHTML = `<img alt="${node.title || node.url}"><span>${node.title || node.url}</span>`;
+        applyLinkIcon(item.querySelector('img'), node.url);
+        return item;
+    }
+
+    const details = document.createElement("details");
+    details.className = "bookmark-sidebar-folder";
+
+    const summary = document.createElement("summary");
+    const folderIcon = document.createElement("div");
+    folderIcon.innerHTML = `
+        <?xml version="1.0" encoding="UTF-8"?><svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 409.02 347.44"><defs><style>.cls-1{fill:var(--bookmark-text-color);}</style></defs><path class="cls-1" d="M0,303.29V44.6C4.66,19.56,23.49,2.41,49.07.65c29.95,1.69,62.16-2.15,91.84.04,35.89,2.65,49.84,37.23,74.25,57.5,4.53,3.77,7.59,5.16,13.56,5.6,42.76,3.18,89.82-3.22,132.61-.07,24.55,1.81,45.15,21.34,47.46,45.95-.83,66.3,1.74,132.98-1.31,199.07-4.66,18.9-20.38,33.22-39.19,37.46-109.07,1.63-218.7,1.67-327.76-.02-19.79-3.68-38.24-22.69-40.53-42.91v.02ZM47.72,32.03c-8.74,1.55-16.15,8.67-16.6,17.73v248.37c.53,9.87,9.16,17.35,18.76,17.96,104.75-.74,209.83,1.35,314.39-1.05,7.23-2.52,13.23-8.96,13.43-16.92V112.83c-.36-9.52-8.75-17.15-17.96-17.97l-136.35-.19c-27.16-3.06-47.07-33.72-65.27-52.1-5.52-5.57-9.5-10.02-17.95-10.79-29.25-2.67-62.76,1.9-92.44.24h-.01Z"/></svg>
+    `;
+    folderIcon.className = "folder-icon";
+
+    const text = document.createElement("span");
+    text.innerText = node.title || "Folder";
+
+    summary.appendChild(folderIcon);
+    summary.appendChild(text);
+    details.appendChild(summary);
+
+    const children = document.createElement("div");
+    children.className = "bookmark-sidebar-children";
+    (node.children || []).forEach(child => children.appendChild(renderSidebarNode(child)));
+    details.appendChild(children);
+
+    return details;
+}
+
+function renderBookmarkSidebar(nodes) {
+    const list = document.querySelector('#bookmark-sidebar .bookmark-sidebar-list');
+    list.replaceChildren(...nodes.map(renderSidebarNode));
+}
+
+const BOOKMARK_COMPACT_KEY = 'bookmark-compact';
+const bookmarkCompactToggle = document.getElementById('bookmark-compact-toggle');
+const bookmarkCompactBtn = document.getElementById('bookmark-compact-btn');
+const bookmarkSidebarOverlay = document.getElementById('bookmark-sidebar-overlay');
+
+function applyBookmarkCompact(compact) {
+    document.getElementById('bookmark-container').classList.toggle('compact', compact);
+    if (bookmarkCompactToggle) bookmarkCompactToggle.checked = compact;
+}
+
+applyBookmarkCompact(localStorage.getItem(BOOKMARK_COMPACT_KEY) === 'true');
+
+if (bookmarkCompactToggle) {
+    bookmarkCompactToggle.addEventListener('change', () => {
+        const compact = bookmarkCompactToggle.checked;
+        localStorage.setItem(BOOKMARK_COMPACT_KEY, compact);
+        applyBookmarkCompact(compact);
+    });
+}
+
+function openBookmarkSidebar() {
+    bookmarkSidebarOverlay.classList.remove('hidden');
+    bookmarkSidebarOverlay.classList.add('show');
+}
+
+function closeBookmarkSidebar() {
+    if (!bookmarkSidebarOverlay.classList.contains('show')) return;
+    bookmarkSidebarOverlay.classList.remove('show');
+    setTimeout(() => bookmarkSidebarOverlay.classList.add('hidden'), 250);
+}
+
+if (bookmarkCompactBtn) bookmarkCompactBtn.addEventListener('click', openBookmarkSidebar);
+
+bookmarkSidebarOverlay.onclick = e => {
+    if (e.target === bookmarkSidebarOverlay) closeBookmarkSidebar();
+};
+
+// A link followed from the sidebar navigates the tab away; closing it too is
+// only for the ctrl/cmd-click case, where the tab stays put and the panel
+// would otherwise be left open over it.
+document.querySelector('#bookmark-sidebar .bookmark-sidebar-list').addEventListener('click', e => {
+    if (e.target.closest('a')) closeBookmarkSidebar();
+});
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeBookmarkSidebar();
+});
+
+// Ctrl+B (Cmd+B on a Mac) opens the sidebar from anywhere on the page,
+// compact bar or not — it is the fastest way to the full tree either way,
+// and the bar's own hover flyouts have no keyboard equivalent of their own.
+// Google's own shortcut is a bare "g" rather than Ctrl+G: Chrome reserves
+// that one (and Ctrl+Shift+G) for find-next/previous, and preventDefault
+// cannot take a combination back from the browser chrome itself.
+document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    if (e.key.toLowerCase() !== 'b') return;
+
+    e.preventDefault();
+
+    // Every fixed overlay lives at the same depth, so leaving one of the
+    // others open would stack two (or three) sheets of glass on top of
+    // each other.
+    if (typeof closeSettings === 'function') closeSettings();
+    if (typeof closeConsole === 'function') closeConsole();
+    if (typeof closeGooglePanel === 'function') closeGooglePanel();
+
+    openBookmarkSidebar();
+});

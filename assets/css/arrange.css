@@ -113,15 +113,6 @@ body.arranging .arrange-target * {
   pointer-events: none;
 }
 
-/* Two things already stop the icon's click handler while arranging: the rule
-   above makes the icon itself pointer-events: none, so the hit target is
-   #google-wrapper, and arrange.js blocks the click in the capture phase
-   anyway. This only covers the panel being left open when arrange mode is
-   entered — it would otherwise sit over the widget you are dragging. */
-body.arranging #google-wrapper .item-container {
-  display: none;
-}
-
 body.arranging .arrange-target:hover {
   outline-color: #1abc9c;
 }
@@ -235,6 +226,38 @@ body.arranging .arrange-target.arrange-resizing {
    everything inside a widget so nothing can swallow a drag. The grips are
    the exception, same as the search bar's. */
 body.arranging #clock-position-wrapper .clock-resize-handle {
+  display: block;
+  pointer-events: auto;
+}
+
+/* The quote's two side grips. Only left and right — its box has no height
+   knob of its own, the text sets that — mounted straight on #quote-wrapper
+   since, unlike the clock, the quote's box is the whole widget rather than a
+   face inside one. Same dot as the other grips. */
+.quote-resize-handle {
+  display: none;
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #1abc9c;
+  box-shadow: 0 0 0 1.5px rgba(16, 35, 31, 0.55);
+  cursor: ew-resize;
+  z-index: 1;
+}
+
+.quote-resize-handle::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+.quote-resize-handle[data-edge="left"] { left: -11px; }
+.quote-resize-handle[data-edge="right"] { right: -11px; }
+
+body.arranging #quote-wrapper .quote-resize-handle {
   display: block;
   pointer-events: auto;
 }

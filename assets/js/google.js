@@ -66,7 +66,8 @@ const GOOGLE_ITEMS_KEY = 'google-items';
 
 const googleById = new Map(GOOGLE_CATALOGUE.map(item => [item.id, item]));
 
-const googleItemsWrapper = document.querySelector('#google-wrapper .item-container');
+const googleOverviewOverlay = document.getElementById('google-overview-overlay');
+const googleItemsWrapper = googleOverviewOverlay.querySelector('.item-container');
 const googleItemList = document.querySelector('#google-settings-wrapper .google-item-list');
 
 // [{ id, on }] in display order.
@@ -170,6 +171,29 @@ function findGoogleProduct(url) {
     return match ? match.item : null;
 }
 
+// One more tile in the grid rather than a control of its own, so it moves,
+// scales and wraps exactly like the app tiles around it instead of needing
+// its own layout. Built once and moved into place on every render, same
+// reasoning as the overflow folder in bookmark.js.
+const googleEditItem = document.createElement('button');
+googleEditItem.type = 'button';
+googleEditItem.className = 'item';
+
+const googleEditIcon = document.createElement('img');
+googleEditIcon.src = 'assets/icon/edit.svg';
+googleEditIcon.alt = '';
+
+const googleEditLabel = document.createElement('span');
+googleEditLabel.textContent = 'Edit';
+
+googleEditItem.append(googleEditIcon, googleEditLabel);
+
+googleEditItem.addEventListener('click', () => {
+    closeGooglePanel();
+    if (typeof openSettings === 'function') openSettings();
+    document.querySelector('#settings-sidebar .tabs > li[setting-btn="google"]')?.click();
+});
+
 function renderGooglePanel() {
     googleItemsWrapper.replaceChildren();
 
@@ -191,6 +215,8 @@ function renderGooglePanel() {
         link.append(img, label);
         googleItemsWrapper.appendChild(link);
     });
+
+    googleItemsWrapper.appendChild(googleEditItem);
 }
 
 function renderGoogleItemList() {
@@ -241,23 +267,61 @@ const googleIconContainer = document.getElementById('icon-container');
 makeActivatable(googleIconContainer, 'button', 'Google apps');
 googleIconContainer.setAttribute('aria-expanded', 'false');
 
+function openGooglePanel() {
+    googleOverviewOverlay.classList.remove('hidden');
+    googleOverviewOverlay.classList.add('show');
+    // Takes the page off the screen for as long as the overview is up — same
+    // mechanism as body.console-open in console.css.
+    document.body.classList.add('google-open');
+    googleIconContainer.setAttribute('aria-expanded', 'true');
+}
+
 function closeGooglePanel() {
-    if (!googleItemsWrapper.classList.contains('open')) return;
-    googleItemsWrapper.classList.remove('open');
+    if (!googleOverviewOverlay.classList.contains('show')) return;
+    googleOverviewOverlay.classList.remove('show');
+    document.body.classList.remove('google-open');
     googleIconContainer.setAttribute('aria-expanded', 'false');
+    setTimeout(() => googleOverviewOverlay.classList.add('hidden'), 250);
 }
 
 googleIconContainer.addEventListener('click', () => {
-    const open = googleItemsWrapper.classList.toggle('open');
-    googleIconContainer.setAttribute('aria-expanded', String(open));
+    if (googleOverviewOverlay.classList.contains('show')) {
+        closeGooglePanel();
+    } else {
+        openGooglePanel();
+    }
 });
 
-document.addEventListener('click', e => {
-    if (!e.target.closest('#google-wrapper')) closeGooglePanel();
+// The overlay fills the screen, so any click that is not on an item (or its
+// label) is a click on the blurred backdrop itself.
+googleOverviewOverlay.addEventListener('click', e => {
+    if (e.target === googleOverviewOverlay) closeGooglePanel();
 });
 
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeGooglePanel();
+});
+
+// "g" opens the panel from anywhere on the page — bare rather than Ctrl+G,
+// unlike the sibling Ctrl+B/Ctrl+/ shortcuts: Chrome reserves Ctrl+G (and
+// Ctrl+Shift+G) for find-next/previous, and preventDefault cannot take a
+// combination back from the browser chrome itself. Guarded to editable
+// elements so typing "g" in the search bar or anywhere else still works.
+document.addEventListener('keydown', e => {
+    if (e.key.toLowerCase() !== 'g' || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    const target = e.target;
+    const isEditable = target.isContentEditable
+        || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+    if (isEditable) return;
+
+    e.preventDefault();
+
+    if (typeof closeSettings === 'function') closeSettings();
+    if (typeof closeConsole === 'function') closeConsole();
+    if (typeof closeBookmarkSidebar === 'function') closeBookmarkSidebar();
+
+    openGooglePanel();
 });
 
 // ---------------------------

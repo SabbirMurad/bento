@@ -4,14 +4,18 @@
   right: 12px;
 }
 
+/* Sized and rounded to match the bookmark bar's compact icon — no fixed
+   width/height, so it hugs the icon plus padding the same way that one
+   does, rather than a size of its own that the two would need to be kept
+   in step by hand. */
 #google-wrapper #icon-container {
-  width: 30px;
-  height: 30px;
-  border-radius: 12px;
+  position: relative;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 8px;
+  color: var(--google-text-color);
   cursor: pointer;
   scale: 1;
   transition: scale 0.2s ease;
@@ -21,73 +25,164 @@
   scale: 1.08;
 }
 
-#google-wrapper #icon-container img {
-  width: 20px;
-  height: 20px;
+/* Same size as the bookmark bar's compact icon. */
+#google-wrapper #icon-container svg {
+  width: 18px;
+  height: 18px;
+  user-select: none;
 }
 
-#google-wrapper .item-container {
-  display: flex;
-  width: 336px;
+/* Same shortcut-hint treatment as the console and settings icons in
+   settings.css — this one is at the same right-hand edge, so it opens the
+   same way. */
+#google-wrapper #icon-container[data-shortcut]::after {
+  content: attr(data-shortcut);
   position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  border-radius: 16px;
-  padding: 18px 12px;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  row-gap: 24px;
-  /* The catalogue is long enough that a user who enables most of it would
-     otherwise push the panel off the bottom of the screen. */
-  max-height: calc(100vh - 140px);
-  overflow-y: auto;
+  right: calc(100% + 10px);
+  top: 50%;
+  /* Same reasoning as the console/settings tooltips in settings.css: higher
+     than any neighbouring element so nothing paints over it. */
+  z-index: 1001;
+  transform: translateY(-50%) translateX(4px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(12, 12, 12, 0.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
   opacity: 0;
-  /* An element at opacity 0 is still focusable, so without this the closed
-     panel's links stay in the tab order and Tab lands on things nobody can
-     see. visibility holds its "visible" value for any non-zero progress, so
-     naming it here hides the panel only once the fade has finished. */
   visibility: hidden;
   pointer-events: none;
-  transform-origin: top right;
-  transform: translateY(-6px) scale(0.98);
-  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s;
 }
 
-#google-wrapper .item-container.open {
+#google-wrapper #icon-container[data-shortcut]:hover::after,
+#google-wrapper #icon-container[data-shortcut]:focus-visible::after {
   opacity: 1;
   visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0) scale(1);
+  transform: translateY(-50%) translateX(0);
 }
 
-#google-wrapper .item-container .item {
+@media (prefers-reduced-motion: reduce) {
+  #google-wrapper #icon-container[data-shortcut]::after {
+    transition: none;
+  }
+}
+
+/* Google apps overview — Ubuntu/GNOME Activities style: the launcher owns
+   the whole screen while it is open, blurred over whatever wallpaper is
+   behind it, with the grid centred rather than hanging off the icon that
+   opened it. Same reasoning as the console overlay in console.css for
+   #foreground stepping aside as one box instead of each widget being hidden
+   individually. */
+body.google-open #foreground {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s;
+}
+
+.google-overview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: opacity 0.25s ease;
+}
+
+/* .hidden only arrives once the fade finishes, so without this the overlay
+   keeps swallowing clicks on the page underneath for 250ms after it starts
+   closing — same timing as the console overlay. */
+.google-overview-overlay:not(.show) {
+  pointer-events: none;
+}
+
+.google-overview-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.google-overview-overlay .item-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 28px;
+  max-width: min(820px, calc(100vw - 80px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding: 12px;
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.google-overview-overlay.show .item-container {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* The Edit tile (see renderGooglePanel in google.js) is a <button> living
+   among the <a> app tiles — border/background/font reset so it matches
+   them instead of showing its own native button chrome. */
+.google-overview-overlay .item {
   cursor: pointer;
   display: flex;
   align-items: center;
   flex-direction: column;
-  gap: 6px;
-  width: calc(100% / 4);
+  gap: 8px;
+  width: 96px;
+  border: none;
+  background: none;
+  font: inherit;
   color: var(--google-text-color);
   text-decoration: none;
-  padding: 8px 4px;
-  border-radius: 12px;
+  padding: 12px 6px;
+  border-radius: 14px;
   box-sizing: border-box;
   scale: 1;
   transition: background 0.15s ease, scale 0.15s ease;
 }
 
-#google-wrapper .item-container .item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  scale: 1.05;
+.google-overview-overlay .item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  scale: 1.06;
 }
 
-#google-wrapper .item-container .item img {
-  width: 32px;
-  height: 32px;
+.google-overview-overlay .item img {
+  width: 40px;
+  height: 40px;
 }
 
-#google-wrapper .item-container .item span {
+.google-overview-overlay .item span {
   font-size: 12px;
-  font-weight: 200;
+  font-weight: 400;
   color: var(--google-text-color);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .google-overview-overlay,
+  .google-overview-overlay .item-container {
+    transition: none;
+  }
 }

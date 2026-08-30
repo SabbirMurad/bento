@@ -190,6 +190,7 @@ const PRESETS = [
     { settings: 'assets/presets/preset_3/settings.json', thumbnail: 'assets/presets/preset_3/thumbnail.webp' },
     { settings: 'assets/presets/preset_4/settings.json', thumbnail: 'assets/presets/preset_4/thumbnail.webp' },
     { settings: 'assets/presets/preset_5/settings.json', thumbnail: 'assets/presets/preset_5/thumbnail.webp' },
+    { settings: 'assets/presets/preset_6/settings.json', thumbnail: 'assets/presets/preset_6/thumbnail.webp' },
 ];
 
 const presetGallery = document.querySelector('.preset-gallery');

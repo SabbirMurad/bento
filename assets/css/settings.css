@@ -79,14 +79,15 @@
   border-radius: 6px;
 }
 
+/* Sized and rounded to match the bookmark bar's and Google's compact icons
+   (see bookmark.css and google.css) — no fixed width/height, so it hugs the
+   icon plus padding the same way those do. */
 .settings-container {
   position: absolute;
   right: 12px;
   bottom: 24px;
   padding: 8px;
-  border-radius: 12px;
-  width: 30px;
-  height: 30px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,8 +101,8 @@
 }
 
 .settings-container img {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 /* The shortcut is the fastest way into either panel, and nothing else on the
@@ -117,6 +118,10 @@
   position: absolute;
   right: calc(100% + 10px);
   top: 50%;
+  /* Higher than any neighbouring glass-card button (console and settings
+     sit side by side with no z-index of their own), so a later sibling in
+     the DOM never paints over this one's tooltip. */
+  z-index: 1001;
   transform: translateY(-50%) translateX(4px);
   padding: 6px 10px;
   border-radius: 8px;

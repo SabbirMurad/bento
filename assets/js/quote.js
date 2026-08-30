@@ -91,8 +91,46 @@ function quoteRangeControl(slider, key, property, unit) {
 
 quoteRangeControl(quoteSizeSlider, QUOTE_SIZE_KEY, '--quote-font-size', 'px');
 quoteRangeControl(quoteWeightSlider, QUOTE_WEIGHT_KEY, '--quote-font-weight', '');
-quoteRangeControl(quoteMaxWidthSlider, QUOTE_MAX_WIDTH_KEY, '--quote-max-width', 'px');
 quoteRangeControl(quoteLetterSpacingSlider, QUOTE_LETTER_SPACING_KEY, '--quote-letter-spacing', 'px');
+
+// ---------------------------
+// Max width
+// ---------------------------
+// Its own function rather than the generic range control above, so arrange
+// mode's side handles can drive the same value the slider does — same
+// reasoning as applySearchWidth in settings.js.
+const QUOTE_WIDTH_MIN = 240;
+const QUOTE_WIDTH_MAX = 1200;
+const QUOTE_WIDTH_DEFAULT = 680;
+
+// Read by arrange.js as the drag's starting extent.
+let quoteMaxWidth = QUOTE_WIDTH_DEFAULT;
+
+function applyQuoteMaxWidth(value) {
+    const width = Number(value);
+    const usable = value !== null && value !== '' && Number.isFinite(width);
+
+    quoteMaxWidth = usable
+        ? Math.round(Math.min(Math.max(width, QUOTE_WIDTH_MIN), QUOTE_WIDTH_MAX))
+        : QUOTE_WIDTH_DEFAULT;
+
+    if (quoteMaxWidthSlider) {
+        quoteMaxWidthSlider.value = quoteMaxWidth;
+        const label = quoteMaxWidthSlider.parentElement.querySelector('.range-slider__value');
+        if (label) label.textContent = quoteMaxWidth;
+    }
+    document.body.style.setProperty('--quote-max-width', `${quoteMaxWidth}px`);
+
+    return quoteMaxWidth;
+}
+
+applyQuoteMaxWidth(localStorage.getItem(QUOTE_MAX_WIDTH_KEY));
+
+if (quoteMaxWidthSlider) {
+    quoteMaxWidthSlider.addEventListener('input', () => {
+        localStorage.setItem(QUOTE_MAX_WIDTH_KEY, applyQuoteMaxWidth(quoteMaxWidthSlider.value));
+    });
+}
 
 // ---------------------------
 // Font family

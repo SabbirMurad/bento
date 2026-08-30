@@ -234,6 +234,9 @@
       <!-- Quote -->
       <div id="quote-wrapper" class="horizontal-center quote-empty">
         <p id="quote-text"></p>
+        <!-- Shown only in arrange mode; drag either to set the wrap width. -->
+        <div class="quote-resize-handle" data-edge="left" aria-hidden="true"></div>
+        <div class="quote-resize-handle" data-edge="right" aria-hidden="true"></div>
       </div>
 
       <!-- Arrange mode: centre guides and the toolbar that dismisses it -->
@@ -297,6 +300,17 @@
           </div>
           <h2>Added Shortcuts</h2>
           <div class="shortcuts-wrapper"></div>
+        </div>
+      </div>
+
+      <!-- Bookmark Sidebar Overlay (Compact View) -->
+      <div
+        id="bookmark-sidebar-overlay"
+        class="bookmark-sidebar-overlay hidden"
+      >
+        <div id="bookmark-sidebar" class="sidebar glass-card">
+          <h1>Bookmarks</h1>
+          <div class="bookmark-sidebar-list"></div>
         </div>
       </div>
 
@@ -582,6 +596,13 @@
               </label>
             </div>
             <div class="item">
+              <span>Compact View</span>
+              <label class="switch">
+                <input type="checkbox" id="bookmark-compact-toggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="item">
               <span>Text Color</span>
               <input type="color" />
               <input
@@ -705,35 +726,44 @@
             class="item-wrapper"
             item-name="google"
           >
-            <div class="item">
-              <span>Show Google Button</span>
-              <label class="switch">
-                <input type="checkbox" data-widget-toggle="google-wrapper" />
-                <span class="slider"></span>
-              </label>
+            <ul class="sub-tabs">
+              <li class="active" sub-tab-btn="items">Items</li>
+              <li sub-tab-btn="other">Other settings</li>
+            </ul>
+
+            <div class="sub-pane active" sub-pane="items">
+              <div class="item google-items">
+                <!-- Rows are built by google.js from GOOGLE_CATALOGUE. -->
+                <div class="google-item-list"></div>
+              </div>
             </div>
-            <div class="item">
-              <span>Text Color</span>
-              <input type="color" />
-              <input
-                type="text"
-                class="hex-input"
-                placeholder="#FFFFFF"
-                maxlength="7"
-                spellcheck="false"
-              />
+
+            <div class="sub-pane" sub-pane="other">
+              <div class="item">
+                <span>Show Google Button</span>
+                <label class="switch">
+                  <input type="checkbox" data-widget-toggle="google-wrapper" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="item">
+                <span>Text Color</span>
+                <input type="color" />
+                <input
+                  type="text"
+                  class="hex-input"
+                  placeholder="#FFFFFF"
+                  maxlength="7"
+                  spellcheck="false"
+                />
+              </div>
+              <div
+                class="item position"
+                content-id="google-wrapper"
+                default-horizontal="right"
+                default-vertical="top"
+              ></div>
             </div>
-            <div class="item google-items">
-              <p>Items</p>
-              <!-- Rows are built by google.js from GOOGLE_CATALOGUE. -->
-              <div class="google-item-list"></div>
-            </div>
-            <div
-              class="item position"
-              content-id="google-wrapper"
-              default-horizontal="right"
-              default-vertical="top"
-            ></div>
           </div>
 
           <div id="quote-settings-wrapper" class="item-wrapper" item-name="quote">
@@ -1070,16 +1100,61 @@
       </div>
 
       <!-- Bookmarks -->
-      <div id="bookmark-container"></div>
+      <div id="bookmark-container">
+        <!-- Compact View only: the bar collapses to this one icon; the
+             .container rows are still rendered underneath, just hidden, so
+             dragging or resetting the layout works exactly the same. -->
+        <button
+          id="bookmark-compact-btn"
+          class="glass-card"
+          type="button"
+          aria-label="Open bookmarks"
+          data-shortcut="CTRL + B"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
 
       <!-- Google Items -->
       <div id="google-wrapper">
-        <div id="icon-container" class="glass-card">
-          <img src="assets/icon/google.png" alt="Google" />
+        <div id="icon-container" class="glass-card" data-shortcut="G">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M20 12a8 8 0 1 1 -2.343 -5.657"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <path
+              d="M20 12h-7"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
         </div>
-        <div class="item-container glass-card"></div>
       </div>
     </section>
+
+    <!-- Google apps overview. Sibling of #foreground for the same reason as
+         the console overlay just below: hiding #foreground as one box keeps
+         every widget's own hover transition intact, and the page steps aside
+         instead of sitting blurred behind the grid. Ubuntu/GNOME Activities-
+         style — a blurred backdrop with the launcher centred on it, rather
+         than a dropdown hanging off the icon. -->
+    <div id="google-overview-overlay" class="google-overview-overlay hidden">
+      <!-- The Edit tile is one more entry google.js appends to this, not
+           markup of its own — see renderGooglePanel. -->
+      <div class="item-container"></div>
+    </div>
 
     <!-- Console. Deliberately a sibling of #foreground rather than a child:
          opening it hides #foreground wholesale, and a rule reaching into that

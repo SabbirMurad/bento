@@ -27,6 +27,95 @@
   height: 24px;
 }
 
+/* ---- Compact View ---- */
+/* Off by default: the button sits in the DOM either way, hidden rather than
+   left out, so #bookmark-container stays the one thing arrange mode and the
+   position controls ever have to know about. */
+#bookmark-container #bookmark-compact-btn {
+  display: none;
+  position: relative;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--bookmark-text-color);
+  cursor: pointer;
+  scale: 1;
+  transition: scale 0.2s ease;
+}
+
+/* Collapsed to just the icon: the box shrinks to it instead of keeping the
+   full bar's width and space-between, or the arrange-mode outline (and the
+   click target under it) would still cover the whole original bar. */
+#bookmark-container.compact {
+  width: auto;
+  justify-content: flex-start;
+}
+
+#bookmark-container.compact #bookmark-compact-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#bookmark-container.compact .container {
+  display: none;
+}
+
+#bookmark-container #bookmark-compact-btn:hover {
+  scale: 1.08;
+}
+
+/* Same shortcut-hint treatment as the console and settings icons in
+   settings.css, mirrored: this one sits at the left edge, so it opens
+   rightward instead of leftward. */
+#bookmark-container #bookmark-compact-btn[data-shortcut]::after {
+  content: attr(data-shortcut);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  /* Same reasoning as the console/settings tooltips in settings.css: higher
+     than any neighbouring element so nothing paints over it. */
+  z-index: 1001;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(12, 12, 12, 0.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s;
+}
+
+#bookmark-container #bookmark-compact-btn[data-shortcut]:hover::after,
+#bookmark-container #bookmark-compact-btn[data-shortcut]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bookmark-container #bookmark-compact-btn[data-shortcut]::after {
+    transition: none;
+  }
+}
+
+#bookmark-container #bookmark-compact-btn svg {
+  width: 18px;
+  height: 18px;
+  user-select: none;
+}
+
 #bookmark-container .container {
   display: flex;
   align-items: center;
@@ -249,4 +338,144 @@
 #bookmark-container .container .bookmark-folder.bm-drop-target > .folder-title {
   background: rgba(255, 255, 255, 0.12);
   outline: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* ---- Compact View's sidebar ---- */
+/* The bar's own dropdowns are hover flyouts anchored to each item — there is
+   nothing for one to hang off once the bar is a single icon. This is the
+   same tree instead drawn as a plain scrollable list, <details> standing in
+   for the flyout's open/close with no JS of its own needed for it.
+
+   Opens from the right, same edge as the settings and shortcuts sidebars,
+   rather than out from under the icon on the left. */
+.bookmark-sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 500;
+  transition: opacity 0.25s ease;
+}
+
+.bookmark-sidebar-overlay:not(.show) {
+  pointer-events: none;
+}
+
+/* .hidden lands 250ms after the fade starts, by which time opacity is
+   already 0 — same timing as the settings sidebar. */
+.bookmark-sidebar-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#bookmark-sidebar {
+  width: 320px;
+  max-width: calc(100% - 24px);
+  height: calc(100% - 42px);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+  border-radius: 0px;
+  align-items: flex-start;
+}
+
+.bookmark-sidebar-overlay.show #bookmark-sidebar {
+  transform: translateX(0);
+}
+
+#bookmark-sidebar h1 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--bookmark-text-color);
+}
+
+.bookmark-sidebar-list {
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.bookmark-sidebar-list a,
+.bookmark-sidebar-list summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--bookmark-text-color);
+  list-style: none;
+}
+
+/* Chrome/Safari's own disclosure triangle, replaced by the chevron below so
+   folders read the same as the bar's own. */
+.bookmark-sidebar-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.bookmark-sidebar-list a:hover,
+.bookmark-sidebar-list summary:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.bookmark-sidebar-list a img {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  user-select: none;
+}
+
+.bookmark-sidebar-list .folder-icon {
+  display: flex;
+  flex: none;
+}
+
+.bookmark-sidebar-list .folder-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.bookmark-sidebar-list span {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bookmark-sidebar-list .bookmark-sidebar-children {
+  padding-left: 18px;
+}
+
+/* Rotates open rather than swapping icons, same idea as the settings tabs'
+   active marker: one element, driven by a state change instead of a second
+   asset. */
+.bookmark-sidebar-list summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-right: 2px solid var(--bookmark-text-color);
+  border-bottom: 2px solid var(--bookmark-text-color);
+  opacity: 0.6;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.bookmark-sidebar-list details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bookmark-sidebar-overlay,
+  #bookmark-sidebar,
+  .bookmark-sidebar-list summary::before {
+    transition: none;
+  }
 }
