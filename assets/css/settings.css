@@ -511,44 +511,17 @@
   color: rgba(255, 255, 255, 0.3);
 }
 
-/* Color Picker */
-input[type="color"] {
-  -webkit-appearance: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
-  border: 2px solid rgba(255, 255, 255, 0.15);
-  cursor: pointer;
-  padding: 3px;
-  background: transparent;
-  transition:
-    border-color 0.2s ease,
-    transform 0.15s ease;
-}
-
-input[type="color"]:hover {
-  border-color: rgba(255, 255, 255, 0.4);
-  transform: scale(1.06);
-}
-
-input[type="color"]::-webkit-color-swatch-wrapper {
-  padding: 0;
-  border-radius: 5px;
-}
-
-input[type="color"]::-webkit-color-swatch {
-  border: none;
-  border-radius: 5px;
-}
-
-#settings-sidebar .item-wrapper .item:has(input[type="color"]) {
+/* Color Picker — the swatch itself is styled in colorpicker.css, since that
+   is also where its popover lives; :has(.color-swatch) here is only about
+   laying the row out around it. */
+#settings-sidebar .item-wrapper .item:has(.color-swatch) {
   flex-direction: row;
   align-items: center;
   gap: 12px;
 }
 
-#settings-sidebar .item-wrapper .item:has(input[type="color"]) > p,
-#settings-sidebar .item-wrapper .item:has(input[type="color"]) > span {
+#settings-sidebar .item-wrapper .item:has(.color-swatch) > p,
+#settings-sidebar .item-wrapper .item:has(.color-swatch) > span {
   margin: 0;
   font-size: 14px;
   color: rgba(255, 255, 255, 0.75);
@@ -574,6 +547,14 @@ input[type="color"]::-webkit-color-swatch {
 .hex-input:focus {
   border-color: rgba(26, 188, 156, 0.5);
   background: rgba(26, 188, 156, 0.08);
+}
+
+/* Otherwise the generic #settings-sidebar input:focus-visible rule above —
+   an ID selector, so it outranks .hex-input on specificity regardless of
+   source order — still rings this on top of the border-colour change just
+   above, which is already its own focus indicator. */
+#settings-sidebar .hex-input:focus-visible {
+  outline: none;
 }
 
 .hex-input.invalid {
@@ -1193,21 +1174,30 @@ input::-moz-focus-outer {
   width: 100%;
 }
 
-/* No height cap: the list runs as long as it needs and the sidebar scrolls. */
+/* Pills that flow left to right and wrap onto the next line when a row runs
+   out of room, rather than one full-width row per item — there is nothing
+   about a name, an icon and a checkbox that needs the width of the sidebar.
+   No height cap: the list runs as long as it needs and the sidebar scrolls. */
 #settings-sidebar .google-item-list {
   width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
+/* No checkbox — the pill itself is the toggle. draggable and clickable both
+   land on the same element; a genuine drag does not also fire a click once
+   it drops, so the two never fight over the same gesture. */
 #settings-sidebar .google-item-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
-  margin-bottom: 6px;
+  gap: 8px;
+  padding: 7px 12px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
+  border-radius: 999px;
   cursor: grab;
   background: rgba(255, 255, 255, 0.02);
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 #settings-sidebar .google-item-row:hover {
@@ -1218,6 +1208,21 @@ input::-moz-focus-outer {
   border-color: #1abc9c;
   opacity: 0.5;
   cursor: grabbing;
+}
+
+/* On: shown in the overview. Off: still in the list to turn back on, just
+   read as unselected — a dim border and dim text rather than removed. */
+#settings-sidebar .google-item-row.on {
+  border-color: #1abc9c;
+}
+
+#settings-sidebar .google-item-row.on span {
+  color: #1abc9c;
+}
+
+#settings-sidebar .google-item-row:focus-visible {
+  outline: none;
+  border-color: #1abc9c;
 }
 
 #settings-sidebar .google-item-row .handle {
@@ -1235,6 +1240,118 @@ input::-moz-focus-outer {
 }
 
 #settings-sidebar .google-item-row span {
+  /* Sized to its own text now that the row is a pill rather than a full-width
+     bar — flex: 1 had nothing left to grow into once the row stopped
+     stretching, and the cap below still keeps one very long name from
+     making an oversized pill. */
+  max-width: 160px;
+  font-size: 13px;
+  text-align: left;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Shortcuts list — was its own sliding sidebar, opened from the add-more
+   pill on the page; now just the Shortcuts tab's own sub-tab, the same as
+   every other widget's list lives inside its own settings tab. Rows rather
+   than the Google list's wrapped pills: a url is long and single-purpose, so
+   it reads best as one item per line, not squeezed to content width. */
+#settings-sidebar #shortcut-settings-wrapper {
+  align-self: stretch;
+}
+
+#settings-sidebar .new-wrapper {
+  width: 100%;
+}
+
+#settings-sidebar .new-wrapper input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+#settings-sidebar .new-wrapper input:focus {
+  border-color: rgba(26, 188, 156, 0.5);
+  background: rgba(26, 188, 156, 0.08);
+}
+
+#settings-sidebar .new-wrapper input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+#settings-sidebar .shortcuts-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+/* shortcut-row, not item-wrapper — that class name is what the outer
+   settings tab switcher uses to find and hide every top-level panel, so
+   reusing it here made it sweep up these rows too on every tab click. See
+   the note beside where shortcuts.js adds this class. */
+#settings-sidebar .shortcuts-wrapper .shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: grab;
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row > img {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+
+/* flex-direction: row is not the generic .item-wrapper .item rule's default
+   — that one sets column, for a label stacked over its control — and since
+   this .item is also a descendant of #shortcut-settings-wrapper's own
+   .item-wrapper, that rule matches it too. Same specificity either way, so
+   whichever property THIS rule leaves unset still falls through to that
+   earlier one; row has to be named here explicitly rather than assumed. */
+#settings-sidebar .shortcuts-wrapper .item {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row:hover .item {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row.dragging .item {
+  border-color: #1abc9c;
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
+#settings-sidebar .shortcuts-wrapper .item .favicon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+
+#settings-sidebar .shortcuts-wrapper .item span {
   flex: 1;
   min-width: 0;
   font-size: 13px;
@@ -1245,12 +1362,17 @@ input::-moz-focus-outer {
   text-overflow: ellipsis;
 }
 
-#settings-sidebar .google-item-row input[type="checkbox"] {
-  width: 15px;
-  height: 15px;
+#settings-sidebar .shortcuts-wrapper .item .close {
+  width: 12px;
+  height: 12px;
   flex-shrink: 0;
-  accent-color: #1abc9c;
   cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s ease;
+}
+
+#settings-sidebar .shortcuts-wrapper .item .close:hover {
+  opacity: 1;
 }
 
 /* Toggle switches */

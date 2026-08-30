@@ -1,0 +1,302 @@
+/* Todo — a small task list, opened from its own toolbar icon. */
+
+/* Stacked above the console and settings icons, in the same corner column —
+   see the note in console.css about the 13px/82px pair being part of the
+   captured default layout. */
+#todo-btn {
+  right: 13px;
+  bottom: 140px;
+}
+
+/* ---------------------------
+   The panel — not a sidebar and not a modal. There is no backdrop covering
+   the page, so nothing behind it is dimmed or blocked, and clicking
+   elsewhere on the page is a no-op rather than a close: this column only
+   occupies its own corner, so there is nothing there to catch that click.
+
+   Pinned to the top-left corner rather than following the icon (which lives
+   in the opposite corner) — a fixed spot, not a dropdown off the button.
+   Closed state pushes it out past the left edge with translateX rather than
+   left, so the slide animates on the compositor instead of triggering
+   layout on every frame.
+   --------------------------- */
+#todo-panel {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 380px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  transform: translateX(calc(-100% - 24px));
+  transition: transform 0.3s ease, visibility 0.3s;
+}
+
+#todo-panel.hidden {
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(calc(-100% - 24px));
+}
+
+#todo-panel.show {
+  transform: translateX(0);
+}
+
+#todo-panel > * {
+  flex-shrink: 0;
+}
+
+/* Not a card like the rows below it — sitting straight on the wallpaper is
+   what marks it as the panel's title rather than another item in the
+   stack, the same way the console and bookmark sidebar titles are plain
+   text rather than a tile of their own. The shadow does the legibility work
+   a card's background would otherwise have done, same reasoning as the
+   quote widget's text-shadow. */
+#todo-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+  color: var(--todo-text-color, #ffffff);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+#todo-panel-close {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--todo-text-color, #ffffff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.85;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+  transition: opacity 0.15s ease;
+}
+
+#todo-panel-close:hover {
+  opacity: 1;
+}
+
+#todo-panel-close svg {
+  width: 22px;
+  height: 22px;
+}
+
+#todo-panel-close img {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------------------------
+   New task row: text + priority
+   --------------------------- */
+#todo-text-input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+#todo-text-input::placeholder {
+  color: #ffffff8e;
+}
+
+#todo-priority-input {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-size: 12px;
+  outline: none;
+}
+
+#todo-priority-input option {
+  color: #111;
+}
+
+/* ---------------------------
+   The list
+   --------------------------- */
+#todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.todo-empty {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--glass-bg-color);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 13px;
+  text-align: center;
+}
+
+#todo-list h2 {
+  margin: 4px 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* The one shape every floating card shares — the header, the add-task row
+   and each task all use it, which is what makes them read as one stack of
+   items rather than a panel with a form bolted on top. */
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--glass-bg-color);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 8px 32px rgba(24, 24, 24, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.todo-check {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: transparent;
+  color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.todo-check:hover {
+  border-color: #1abc9c;
+}
+
+.todo-check svg {
+  width: 14px;
+  height: 14px;
+}
+
+.todo-item.done .todo-check {
+  background: #1abc9c;
+  border-color: #1abc9c;
+  color: #ffffff;
+}
+
+.todo-number {
+  flex-shrink: 0;
+  min-width: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+  text-align: right;
+}
+
+.todo-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  text-align: start;
+  color: var(--todo-text-color, #ffffff);
+  overflow-wrap: anywhere;
+}
+
+.todo-item.done .todo-text {
+  text-decoration: line-through;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* The flag is the priority indicator — no separate stripe or dot, so there
+   is only the one thing on the row to read as "priority". A click cycles it
+   rather than opening a list. Only the flag itself carries the priority
+   colour; the pill and its label stay the same neutral tone every other
+   badge on the row uses, so the colour reads as a signal instead of
+   fighting the glass background for contrast. */
+.todo-priority-flag {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.todo-priority-flag:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.todo-priority-flag svg {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  color: var(--todo-priority-color, #ffffff);
+}
+
+.todo-item.priority-high {
+  --todo-priority-color: #fd4b4b;
+}
+
+.todo-item.priority-medium {
+  --todo-priority-color: #f5b942;
+}
+
+.todo-item.priority-low {
+  --todo-priority-color: #1abc9c;
+}
+
+.todo-remove {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s ease;
+}
+
+.todo-remove:hover {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #todo-panel {
+    transition: none;
+  }
+}

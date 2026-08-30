@@ -1,0 +1,176 @@
+/* Custom color picker — replaces the native <input type="color"> everywhere
+   in settings. The OS picker Chrome opens for that element has no opacity
+   control and no hex field of its own on Windows, just RGB spinners, so
+   every swatch below opens this popover instead. */
+
+/* The swatch itself is a real <input type="text">, not a <button>: settings.js
+   already reads and writes a native input's .value and listens for its
+   'input' event for every colour on the page, and colorpicker.js only
+   overrides that element's value accessor (see makeSwatchReactive) rather
+   than replacing the whole exchange — so the rest of settings.js needed no
+   changes at all. readonly plus a transparent caret is what keeps it from
+   ever looking like a text field to type in. */
+.color-swatch {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 9px;
+  cursor: pointer;
+  color: transparent;
+  caret-color: transparent;
+  user-select: none;
+  outline: none;
+  transition: border-color 0.18s ease;
+  /* Repainted per-value in colorpicker.js: a solid layer (which may itself
+     be translucent) over a checkerboard, so any alpha below 100% is visible
+     at a glance rather than just looking like a paler colour. */
+  background-repeat: repeat, repeat;
+}
+
+/* Fused to the hex field beside it — see .color-input-group below — rather
+   than sitting as its own separate control with a gap between them. */
+.color-input-group {
+  display: flex;
+  align-items: stretch;
+}
+
+.color-input-group .color-swatch {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: none;
+}
+
+.color-input-group .hex-input {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* #settings-sidebar prefixed to outrank the generic
+   #settings-sidebar input:focus-visible rule in settings.css — an ID
+   selector, so a bare .color-swatch:focus-visible here would lose to it on
+   specificity and the outline it sets would still show up regardless of
+   this rule's border-colour. */
+#settings-sidebar .color-swatch:focus-visible {
+  outline: none;
+  border-color: #1abc9c;
+}
+
+/* ---------------------------
+   The popover
+   --------------------------- */
+.color-picker-popover {
+  position: fixed;
+  z-index: 1200;
+  width: 220px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 14px;
+  background: rgba(20, 20, 20, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+}
+
+.color-picker-popover.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+}
+
+.color-picker-popover.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Saturation/value square. The hue itself is set on this element's own
+   background-color by colorpicker.js; the two children lay white-to-clear
+   and black-to-clear gradients over it, which together is the standard way
+   to get a full SV square out of two CSS gradients instead of a canvas. */
+.cp-sv {
+  position: relative;
+  width: 100%;
+  height: 140px;
+  border-radius: 8px;
+  cursor: crosshair;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.cp-sv-white,
+.cp-sv-black {
+  position: absolute;
+  inset: 0;
+}
+
+.cp-sv-white {
+  background: linear-gradient(to right, #fff, rgba(255, 255, 255, 0));
+}
+
+.cp-sv-black {
+  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0));
+}
+
+.cp-sv-thumb,
+.cp-hue-thumb,
+.cp-alpha-thumb {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.cp-sv-thumb {
+  width: 14px;
+  height: 14px;
+  transform: translate(-7px, -7px);
+}
+
+.cp-hue,
+.cp-alpha {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.cp-hue {
+  background: linear-gradient(
+    to right,
+    #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%
+  );
+}
+
+/* The checkerboard sits under the alpha element itself (see colorpicker.js);
+   this layer paints the gradient from fully transparent up to the fully
+   opaque current colour on top of it. */
+.cp-alpha-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+}
+
+.cp-hue-thumb,
+.cp-alpha-thumb {
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translate(-8px, -8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .color-picker-popover {
+    transition: none;
+  }
+}

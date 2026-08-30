@@ -579,6 +579,76 @@ const CONSOLE_COMMANDS = {
         },
     },
 
+    todo: {
+        summary: 'Todo — list | add [priority] <text> | done <n> | rm <n> | pri <n> <level> | clear',
+        group: 'This page',
+        complete: ['list', 'add', 'done', 'rm', 'pri', 'clear'],
+        async run(args) {
+            const [sub, ...rest] = args;
+
+            if (!sub || sub === 'list') {
+                const todos = await readTodos();
+                const pending = sortedPending(todos);
+                const done = completedTodos(todos);
+                if (!pending.length && !done.length) return 'Nothing on your list yet. Try: todo add <text>';
+
+                const width = String(pending.length).length;
+                const lines = pending.map((todo, i) =>
+                    `${String(i + 1).padStart(width)}  [${todo.priority}]  ${todo.text}`);
+
+                if (done.length) {
+                    lines.push('', 'Done:');
+                    done.forEach(todo => lines.push(`   ✓  ${todo.text}`));
+                }
+                return lines;
+            }
+
+            if (sub === 'add') {
+                // Only an exact priority word is taken as one — a task that
+                // happens to start with "high" or "low" as an ordinary word
+                // is rare enough that requiring the exact word, not a prefix,
+                // is worth it to keep "todo add high five friend" from eating
+                // the first two words of the task by mistake.
+                const first = (rest[0] || '').toLowerCase();
+                const namesPriority = TODO_PRIORITIES.includes(first);
+                const priority = namesPriority ? first : TODO_DEFAULT_PRIORITY;
+                const text = (namesPriority ? rest.slice(1) : rest).join(' ').trim();
+                if (!text) throw new Error('todo add needs some text, e.g. todo add high Buy milk');
+
+                return `Added: ${await addTodo(text, priority)}`;
+            }
+
+            if (sub === 'done') {
+                if (!rest[0]) throw new Error('todo done needs a number from todo list.');
+                const todo = findPendingByNumber(await readTodos(), rest[0]);
+                await setTodoDoneById(todo.id, true);
+                return `Done: ${todo.text}`;
+            }
+
+            if (sub === 'rm') {
+                if (!rest[0]) throw new Error('todo rm needs a number from todo list.');
+                const todo = findPendingByNumber(await readTodos(), rest[0]);
+                await removeTodoById(todo.id);
+                return `Removed: ${todo.text}`;
+            }
+
+            if (sub === 'pri') {
+                const [number, level] = rest;
+                if (!number || !level) throw new Error('todo pri needs a number and a priority, e.g. todo pri 1 high');
+                const todo = findPendingByNumber(await readTodos(), number);
+                await setTodoPriorityById(todo.id, level);
+                return `${todo.text} is now ${normalizePriority(level)} priority.`;
+            }
+
+            if (sub === 'clear') {
+                const removed = await clearCompletedTodos();
+                return removed ? `Cleared ${removed} done task${removed === 1 ? '' : 's'}.` : 'Nothing done to clear.';
+            }
+
+            throw new Error(`todo: "${sub}" is not one of list, add, done, rm, pri, clear.`);
+        },
+    },
+
     clock: {
         summary: 'Clock faces — clock list, or clock <name>',
         group: 'This page',

@@ -201,8 +201,6 @@ function renderGooglePanel() {
         const item = googleById.get(entry.id);
         const link = document.createElement('a');
         link.className = 'item';
-        link.target = '_blank';
-        link.rel = 'noreferrer';
         link.href = item.url;
 
         const img = document.createElement('img');
@@ -226,9 +224,11 @@ function renderGoogleItemList() {
         const item = googleById.get(entry.id);
 
         const row = document.createElement('div');
-        row.className = 'google-item-row';
+        row.className = entry.on ? 'google-item-row on' : 'google-item-row';
         row.draggable = true;
         row.dataset.id = item.id;
+        makeActivatable(row, 'button', item.name);
+        row.setAttribute('aria-pressed', String(entry.on));
 
         const handle = document.createElement('img');
         handle.className = 'handle';
@@ -245,16 +245,19 @@ function renderGoogleItemList() {
         const label = document.createElement('span');
         label.textContent = item.name;
 
-        const check = document.createElement('input');
-        check.type = 'checkbox';
-        check.checked = entry.on;
-        check.addEventListener('change', () => {
-            entry.on = check.checked;
+        row.append(handle, icon, label);
+
+        // The pill itself is the toggle now — no checkbox. A genuine drag
+        // does not also fire a click once it drops, so this and the drag
+        // handlers below never fight over the same gesture.
+        row.addEventListener('click', () => {
+            entry.on = !entry.on;
+            row.classList.toggle('on', entry.on);
+            row.setAttribute('aria-pressed', String(entry.on));
             saveGoogleItemState();
             renderGooglePanel();
         });
 
-        row.append(handle, icon, label, check);
         googleItemList.appendChild(row);
     });
 }
@@ -320,6 +323,7 @@ document.addEventListener('keydown', e => {
     if (typeof closeSettings === 'function') closeSettings();
     if (typeof closeConsole === 'function') closeConsole();
     if (typeof closeBookmarkSidebar === 'function') closeBookmarkSidebar();
+    if (typeof closeTodoPanel === 'function') closeTodoPanel();
 
     openGooglePanel();
 });
@@ -342,9 +346,15 @@ googleItemList.addEventListener('dragover', e => {
     e.preventDefault();
 
     const rows = [...googleItemList.querySelectorAll('.google-item-row:not(.dragging)')];
+    // Pills wrap onto multiple lines now, so a pointer inside a pill's own
+    // vertical band has to be compared by x, left-half-or-right-half, to
+    // land before or after it — comparing y alone, which worked when every
+    // row spanned the full width, would ignore where you are along that
+    // shared line and could only ever insert at its start or end.
     const next = rows.find(row => {
         const box = row.getBoundingClientRect();
-        return e.clientY < box.top + box.height / 2;
+        const sameLine = e.clientY >= box.top && e.clientY <= box.bottom;
+        return sameLine ? e.clientX < box.left + box.width / 2 : e.clientY < box.top + box.height / 2;
     });
 
     if (next) {
@@ -359,7 +369,7 @@ googleItemList.addEventListener('dragend', () => {
     draggedGoogleRow.classList.remove('dragging');
     draggedGoogleRow = null;
 
-    // Reorder the state to match the list, keeping each row's checked value.
+    // Reorder the state to match the list, keeping each row's on/off value.
     const onById = new Map(googleItemState.map(entry => [entry.id, entry.on]));
     googleItemState = [...googleItemList.querySelectorAll('.google-item-row')]
         .map(row => ({ id: row.dataset.id, on: onById.get(row.dataset.id) }));

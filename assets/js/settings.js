@@ -73,30 +73,26 @@ settingsOverlay.onclick = e => {
 };
 
 // ---------------------------
-// Escape key closes any open sidebar
+// Escape key closes settings
 // ---------------------------
 document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-
     closeSettings({ restoreFocus: true });
-
-    const shortcutOverlay = document.getElementById('shortcut-sidebar-overlay');
-    if (shortcutOverlay.classList.contains('show')) {
-        shortcutOverlay.classList.remove('show');
-        setTimeout(() => shortcutOverlay.classList.add('hidden'), 250);
-    }
 });
 
 // ---------------------------
 // Text Colors
 // ---------------------------
+// 8 digits (#rrggbbaa) is the colour picker's own alpha-carrying form — see
+// colorpicker.js — so a hex typed or pasted here has to accept that shape
+// too, not just the 6-digit one this predates.
 function normalizeHex(val) {
     val = val.trim().replace(/^#/, '');
     if (val.length === 3) val = val[0] + val[0] + val[1] + val[1] + val[2] + val[2];
-    return /^[0-9a-fA-F]{6}$/.test(val) ? '#' + val.toLowerCase() : null;
+    return /^[0-9a-fA-F]{6}$/.test(val) || /^[0-9a-fA-F]{8}$/.test(val) ? '#' + val.toLowerCase() : null;
 }
 
-let textColorPickers = document.querySelectorAll('#settings-sidebar-overlay .item-wrapper input[type="color"]');
+let textColorPickers = document.querySelectorAll('#settings-sidebar-overlay .item-wrapper .color-swatch');
 
 for (let colorPicker of textColorPickers) {
     // Whichever pane the picker is in, however deep. This counted two parents
@@ -566,18 +562,33 @@ subTabButtons.forEach(tab => {
     const glassColorPicker = document.getElementById('glass-color-picker');
     const glassHexInput = document.getElementById('glass-hex-input');
 
-    function hexToRgba(hex, alpha) {
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    // Kept 8-digit everywhere here — in storage and on the swatch — so a
+    // bare 6-digit value can only ever mean "saved before this picker had
+    // an alpha channel", handled once below, never "just chosen as fully
+    // opaque" (cpToHex in colorpicker.js hands back 6 digits for that case,
+    // same as it does for every other swatch, since alpha 1 needs none).
+    function ensureAlpha(hex) {
+        return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex + 'ff' : hex;
     }
 
+    // The colour is applied exactly as stored — no more fixed 18%. That was
+    // always what --glass-bg-color needed to be an alpha-carrying colour in
+    // the first place; hexToRgba only existed because the picker underneath
+    // it had no way to say what the alpha should be.
     function applyGlassColor(hex) {
-        document.body.style.setProperty('--glass-bg-color', hexToRgba(hex, 0.18));
+        document.body.style.setProperty('--glass-bg-color', hex);
     }
 
-    const savedGlassColor = localStorage.getItem('glass-color') || '#99988b';
+    let savedGlassColor = localStorage.getItem('glass-color');
+    if (savedGlassColor && /^#[0-9a-fA-F]{6}$/.test(savedGlassColor)) {
+        // Migrated once: this shape only ever came from before the picker
+        // could carry alpha, when 18% was hardcoded regardless of what was
+        // stored — read back the same way rather than suddenly opaque.
+        savedGlassColor += '2e';
+        localStorage.setItem('glass-color', savedGlassColor);
+    }
+    savedGlassColor = savedGlassColor || '#99988b2e';
+
     glassColorPicker.value = savedGlassColor;
     glassHexInput.value = savedGlassColor;
     applyGlassColor(savedGlassColor);
@@ -585,7 +596,8 @@ subTabButtons.forEach(tab => {
     let glassColorTimer;
 
     glassColorPicker.addEventListener('input', () => {
-        const hex = glassColorPicker.value;
+        const hex = ensureAlpha(glassColorPicker.value);
+        glassColorPicker.value = hex;
         glassHexInput.value = hex;
         applyGlassColor(hex);
         clearTimeout(glassColorTimer);
@@ -593,8 +605,9 @@ subTabButtons.forEach(tab => {
     });
 
     glassHexInput.addEventListener('input', () => {
-        const hex = normalizeHex(glassHexInput.value);
-        if (hex) {
+        const normalized = normalizeHex(glassHexInput.value);
+        if (normalized) {
+            const hex = ensureAlpha(normalized);
             glassHexInput.classList.remove('invalid');
             glassColorPicker.value = hex;
             applyGlassColor(hex);
@@ -606,9 +619,9 @@ subTabButtons.forEach(tab => {
     });
 
     glassHexInput.addEventListener('blur', () => {
-        const hex = normalizeHex(glassHexInput.value);
-        if (hex) {
-            glassHexInput.value = hex;
+        const normalized = normalizeHex(glassHexInput.value);
+        if (normalized) {
+            glassHexInput.value = ensureAlpha(normalized);
             glassHexInput.classList.remove('invalid');
         } else {
             glassHexInput.value = glassColorPicker.value;

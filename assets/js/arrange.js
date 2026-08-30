@@ -7,6 +7,13 @@
 // window resizes, which a hard left offset would not.
 const ARRANGE_SNAP = 14;
 
+// How close to another widget's edge or centre counts as aligned — tighter
+// than ARRANGE_SNAP on purpose: every other widget contributes six possible
+// lines (left/centre/right, top/centre/bottom), and a tolerance as wide as
+// the screen-centre one would have nearby lines fighting each other for the
+// drag instead of settling on one.
+const WIDGET_ALIGN_SNAP = 8;
+
 // How long a value reads out for after it stops changing.
 const ARRANGE_READOUT_LINGER = 1400;
 
@@ -15,6 +22,7 @@ const arrangeStartBtn = document.getElementById('arrange-start');
 const arrangeDoneBtn = document.getElementById('arrange-done');
 const arrangeGuideX = document.getElementById('arrange-guide-x');
 const arrangeGuideY = document.getElementById('arrange-guide-y');
+const arrangeAlignGuides = document.getElementById('arrange-align-guides');
 const arrangeReadout = document.getElementById('arrange-readout');
 const searchResizeHandle = document.getElementById('search-resize-handle');
 
@@ -33,8 +41,89 @@ function setArranging(on) {
     document.body.classList.toggle('arranging', on);
     if (!on) {
         showGuides(false, false);
+        clearAlignGuides();
         hideReadout();
     }
+}
+
+// ---------------------------
+// Widget-to-widget alignment (Figma/Adobe XD style)
+//
+// The centre-line snap above answers "is this in the middle of the page?".
+// This answers a different question — "does this line up with something
+// else on the page?" — by comparing the dragged widget's own edges and
+// centre against every other visible widget's, on top of the centre check
+// rather than instead of it: centreOffsets' guide only ever wins when both
+// would fire on the same axis (see the !snapX / !snapY checks in the drag
+// handler below), since it is the simpler, more global alignment of the two.
+// ---------------------------
+
+// Captured once when a drag starts rather than re-measured on every
+// pointermove: every other widget is stationary for the length of that one
+// drag, so their rects do not change, and re-querying getBoundingClientRect
+// on every widget on every mouse move is the kind of cost a drag can least
+// afford.
+function captureAlignTargets(dragEl) {
+    return arrangeTargets
+        .filter(el => el !== dragEl && !el.classList.contains('widget-hidden'))
+        .map(el => {
+            const r = el.getBoundingClientRect();
+            return { L: r.left, T: r.top, R: r.right, B: r.bottom, CX: (r.left + r.right) / 2, CY: (r.top + r.bottom) / 2 };
+        });
+}
+
+// Finds the nearest matching edge or centre on each axis independently — a
+// left edge can line up with something's right edge while the top lines up
+// with a third widget's centre, same as Figma. Left/centre/right of the
+// dragged box are tried against left/centre/right of every target in turn,
+// and whichever pairing is closest (and within tolerance) wins that axis.
+function snapToAlignTargets(left, top, width, height, targets) {
+    const dX = [left, left + width / 2, left + width];
+    const dY = [top, top + height / 2, top + height];
+    let bestX = null, bestY = null;
+
+    for (const r of targets) {
+        for (const dv of dX) for (const tv of [r.L, r.CX, r.R]) {
+            const delta = tv - dv;
+            if (Math.abs(delta) <= WIDGET_ALIGN_SNAP && (!bestX || Math.abs(delta) < Math.abs(bestX.delta))) {
+                bestX = { delta, line: tv, r };
+            }
+        }
+        for (const dv of dY) for (const tv of [r.T, r.CY, r.B]) {
+            const delta = tv - dv;
+            if (Math.abs(delta) <= WIDGET_ALIGN_SNAP && (!bestY || Math.abs(delta) < Math.abs(bestY.delta))) {
+                bestY = { delta, line: tv, r };
+            }
+        }
+    }
+
+    return { bestX, bestY };
+}
+
+// Each guide spans from whichever of the dragged widget and its match
+// extends furthest in the other direction, so the line reaches through both
+// boxes rather than stopping short at one of them — the same "ruler between
+// the two things that agree" look Figma draws.
+function drawAlignGuides(guides) {
+    arrangeAlignGuides.replaceChildren();
+    guides.forEach(g => {
+        const line = document.createElement('div');
+        line.className = `arrange-align-guide ${g.type}`;
+        if (g.type === 'v') {
+            line.style.left = `${g.x}px`;
+            line.style.top = `${g.a}px`;
+            line.style.height = `${g.b - g.a}px`;
+        } else {
+            line.style.top = `${g.y}px`;
+            line.style.left = `${g.a}px`;
+            line.style.width = `${g.b - g.a}px`;
+        }
+        arrangeAlignGuides.appendChild(line);
+    });
+}
+
+function clearAlignGuides() {
+    arrangeAlignGuides.replaceChildren();
 }
 
 // ---------------------------
@@ -286,6 +375,7 @@ arrangeTargets.forEach(el => {
             grabY: e.clientY - rect.top,
             width: rect.width,
             height: rect.height,
+            alignTargets: captureAlignTargets(el),
         };
 
         el.setPointerCapture(e.pointerId);
@@ -307,6 +397,27 @@ arrangeTargets.forEach(el => {
         if (snapY) top = centre.y;
         showGuides(snapX, snapY);
 
+        // Widget-to-widget alignment fills in whichever axis the centre
+        // snap above left alone — an axis it already claimed keeps that
+        // result rather than being pulled off it toward some other widget.
+        const { bestX, bestY } = snapToAlignTargets(left, top, width, height, arrangeDrag.alignTargets);
+        const alignGuides = [];
+        if (!snapX && bestX) {
+            left += bestX.delta;
+            alignGuides.push({
+                type: 'v', x: bestX.line,
+                a: Math.min(top, bestX.r.T), b: Math.max(top + height, bestX.r.B),
+            });
+        }
+        if (!snapY && bestY) {
+            top += bestY.delta;
+            alignGuides.push({
+                type: 'h', y: bestY.line,
+                a: Math.min(left, bestY.r.L), b: Math.max(left + width, bestY.r.R),
+            });
+        }
+        drawAlignGuides(alignGuides);
+
         el.style.left = `${left}px`;
         el.style.top = `${top}px`;
     });
@@ -317,6 +428,7 @@ arrangeTargets.forEach(el => {
 
         el.classList.remove('arrange-dragging');
         showGuides(false, false);
+        clearAlignGuides();
 
         const rect = el.getBoundingClientRect();
         const centre = centreOffsets(rect);

@@ -9,11 +9,13 @@
     <link rel="stylesheet" href="assets/css/font.css" />
     <link rel="stylesheet" href="assets/css/style.css" />
     <link rel="stylesheet" href="assets/css/settings.css" />
+    <link rel="stylesheet" href="assets/css/colorpicker.css" />
     <link rel="stylesheet" href="assets/css/clock.css" />
     <link rel="stylesheet" href="assets/css/search.css" />
     <link rel="stylesheet" href="assets/css/shortcuts.css" />
     <link rel="stylesheet" href="assets/css/bookmark.css" />
     <link rel="stylesheet" href="assets/css/google.css" />
+    <link rel="stylesheet" href="assets/css/todo.css" />
     <link rel="stylesheet" href="assets/css/quote.css" />
     <link rel="stylesheet" href="assets/css/arrange.css" />
     <link rel="stylesheet" href="assets/css/console.css" />
@@ -239,13 +241,16 @@
         <div class="quote-resize-handle" data-edge="right" aria-hidden="true"></div>
       </div>
 
-      <!-- Arrange mode: centre guides and the toolbar that dismisses it -->
+      <!-- Arrange mode: centre guides, the Figma/XD-style widget-to-widget
+           alignment guides (populated by arrange.js as lines are found —
+           see drawAlignGuides), and the toolbar that dismisses it -->
       <div id="arrange-guide-x"></div>
       <div id="arrange-guide-y"></div>
+      <div id="arrange-align-guides" aria-hidden="true"></div>
       <div id="arrange-bar" class="glass-card">
         <span
-          >Drag to move — it snaps to the centre lines. Scroll over the clock
-          to resize it.</span
+          >Drag to move — it snaps to the centre lines and to other widgets.
+          Scroll over the clock to resize it.</span
         >
         <span id="arrange-readout" aria-live="polite"></span>
         <button id="arrange-done" type="button">Done</button>
@@ -284,25 +289,6 @@
         <img src="assets/icon/setting.svg" alt="settings" />
       </div>
 
-      <!-- Sidebar Overlay -->
-      <div
-        id="shortcut-sidebar-overlay"
-        class="shortcut-sidebar-overlay hidden"
-      >
-        <div id="shortcut-sidebar" class="sidebar glass-card">
-          <h1>Add New</h1>
-          <div class="new-wrapper">
-            <input
-              id="shortcut-url-input"
-              type="text"
-              placeholder="https://example.com"
-            />
-          </div>
-          <h2>Added Shortcuts</h2>
-          <div class="shortcuts-wrapper"></div>
-        </div>
-      </div>
-
       <!-- Bookmark Sidebar Overlay (Compact View) -->
       <div
         id="bookmark-sidebar-overlay"
@@ -329,6 +315,7 @@
             <li setting-btn="search">Search</li>
             <li setting-btn="google">Google</li>
             <li setting-btn="quote">Quote</li>
+            <li setting-btn="todo">Todo</li>
             <li setting-btn="buttons">Buttons</li>
             <li setting-btn="preset">
               Preset
@@ -563,14 +550,16 @@
               </div>
               <div class="item">
                 <p>Text Color</p>
-                <input type="color" />
-                <input
-                  type="text"
-                  class="hex-input"
-                  placeholder="#FFFFFF"
-                  maxlength="7"
-                  spellcheck="false"
-                />
+                <div class="color-input-group">
+                  <input type="text" class="color-swatch" />
+                  <input
+                    type="text"
+                    class="hex-input"
+                    placeholder="#FFFFFF"
+                    maxlength="9"
+                    spellcheck="false"
+                  />
+                </div>
               </div>
               <div
                 class="item position"
@@ -604,14 +593,16 @@
             </div>
             <div class="item">
               <span>Text Color</span>
-              <input type="color" />
-              <input
-                type="text"
-                class="hex-input"
-                placeholder="#FFFFFF"
-                maxlength="7"
-                spellcheck="false"
-              />
+              <div class="color-input-group">
+                <input type="text" class="color-swatch" />
+                <input
+                  type="text"
+                  class="hex-input"
+                  placeholder="#FFFFFF"
+                  maxlength="9"
+                  spellcheck="false"
+                />
+              </div>
             </div>
             <div
               class="item position"
@@ -626,65 +617,79 @@
             class="item-wrapper"
             item-name="shortcut"
           >
-            <div class="item">
-              <span>Show Shortcuts</span>
-              <label class="switch">
-                <input type="checkbox" data-widget-toggle="shortcuts-wrapper" />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="item">
-              <span>Text Color</span>
-              <input type="color" />
-              <input
-                type="text"
-                class="hex-input"
-                placeholder="#FFFFFF"
-                maxlength="7"
-                spellcheck="false"
-              />
-            </div>
-            <div class="item">
-              <span>Vertical Layout</span>
-              <label class="switch">
-                <input type="checkbox" id="shortcut-layout-toggle" />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="item">
-              <span>Icon Background</span>
-              <label class="switch">
-                <input type="checkbox" id="shortcut-card-toggle" />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="item">
-              <span>Black &amp; White Icons</span>
-              <label class="switch">
-                <input type="checkbox" id="shortcut-mono-toggle" />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="item">
-              <p>Spacing</p>
-              <div class="range-slider">
-                <input
-                  class="range-slider__range"
-                  type="range"
-                  value="24"
-                  min="0"
-                  max="60"
-                  id="shortcut-gap-slider"
-                />
-                <span class="range-slider__value">24</span>
+            <ul class="sub-tabs">
+              <li class="active" sub-tab-btn="items">Shortcuts</li>
+              <li sub-tab-btn="other">Other settings</li>
+            </ul>
+
+            <!-- Was its own sidebar, opened from the add-more pill on the
+                 page; now just this pane, the same as every other widget's
+                 list lives inside its own settings tab. -->
+            <div class="sub-pane active" sub-pane="items">
+              <div class="item">
+                <div class="new-wrapper">
+                  <input
+                    id="shortcut-url-input"
+                    type="text"
+                    placeholder="https://example.com"
+                  />
+                </div>
+              </div>
+              <div class="item">
+                <div class="shortcuts-wrapper"></div>
               </div>
             </div>
-            <div
-              class="item position"
-              content-id="shortcuts-wrapper"
-              default-horizontal="left"
-              default-vertical="vertical-center"
-            ></div>
+
+            <div class="sub-pane" sub-pane="other">
+              <div class="item">
+                <span>Show Shortcuts</span>
+                <label class="switch">
+                  <input type="checkbox" data-widget-toggle="shortcuts-wrapper" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="item">
+                <span>Vertical Layout</span>
+                <label class="switch">
+                  <input type="checkbox" id="shortcut-layout-toggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="item">
+                <span>Icon Background</span>
+                <label class="switch">
+                  <input type="checkbox" id="shortcut-card-toggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="item">
+                <span>Black &amp; White Icons</span>
+                <label class="switch">
+                  <input type="checkbox" id="shortcut-mono-toggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="item">
+                <p>Spacing</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="24"
+                    min="0"
+                    max="60"
+                    id="shortcut-gap-slider"
+                  />
+                  <span class="range-slider__value">24</span>
+                </div>
+              </div>
+              <div
+                class="item position"
+                content-id="shortcuts-wrapper"
+                default-horizontal="left"
+                default-vertical="vertical-center"
+              ></div>
+            </div>
           </div>
 
           <div
@@ -726,43 +731,13 @@
             class="item-wrapper"
             item-name="google"
           >
-            <ul class="sub-tabs">
-              <li class="active" sub-tab-btn="items">Items</li>
-              <li sub-tab-btn="other">Other settings</li>
-            </ul>
-
-            <div class="sub-pane active" sub-pane="items">
-              <div class="item google-items">
-                <!-- Rows are built by google.js from GOOGLE_CATALOGUE. -->
-                <div class="google-item-list"></div>
-              </div>
-            </div>
-
-            <div class="sub-pane" sub-pane="other">
-              <div class="item">
-                <span>Show Google Button</span>
-                <label class="switch">
-                  <input type="checkbox" data-widget-toggle="google-wrapper" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-              <div class="item">
-                <span>Text Color</span>
-                <input type="color" />
-                <input
-                  type="text"
-                  class="hex-input"
-                  placeholder="#FFFFFF"
-                  maxlength="7"
-                  spellcheck="false"
-                />
-              </div>
-              <div
-                class="item position"
-                content-id="google-wrapper"
-                default-horizontal="right"
-                default-vertical="top"
-              ></div>
+            <!-- Sub-tabs dropped once Show Google Button and Position moved
+                 to the Buttons tab: this is the only thing left, so a tab
+                 bar over it would just be for a single empty "Other
+                 settings" pane. -->
+            <div class="item google-items">
+              <!-- Rows are built by google.js from GOOGLE_CATALOGUE. -->
+              <div class="google-item-list"></div>
             </div>
           </div>
 
@@ -789,14 +764,16 @@
             </div>
             <div class="item">
               <span>Text Color</span>
-              <input type="color" />
-              <input
-                type="text"
-                class="hex-input"
-                placeholder="#FFFFFF"
-                maxlength="7"
-                spellcheck="false"
-              />
+              <div class="color-input-group">
+                <input type="text" class="color-swatch" />
+                <input
+                  type="text"
+                  class="hex-input"
+                  placeholder="#FFFFFF"
+                  maxlength="9"
+                  spellcheck="false"
+                />
+              </div>
             </div>
             <!-- Nothing here is fetched. The first group is already loaded —
                  two from the Google Fonts link, two bundled in assets/font —
@@ -942,11 +919,31 @@
             ></div>
           </div>
 
-          <!-- The two corner icons. Each toggle carries its own
-               data-widget-name because this pane holds more than one, and the
-               console's show/hide names them individually. Switching an icon
-               off only takes it off the page — Ctrl+K and Ctrl+S are bound to
-               the document, not to the button, so they keep working. -->
+          <div id="todo-settings-wrapper" class="item-wrapper" item-name="todo">
+            <div class="item">
+              <span>Text Color</span>
+              <div class="color-input-group">
+                <input type="text" class="color-swatch" />
+                <input
+                  type="text"
+                  class="hex-input"
+                  placeholder="#FFFFFF"
+                  maxlength="9"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Every corner icon's show/hide and position, not just the
+               terminal and settings pair the tab started with — Google's and
+               Todo's item lists and colours stay on their own tabs, but the
+               icon itself is one of these four, not two. Each toggle carries
+               its own data-widget-name because this pane holds more than
+               one, and the console's show/hide names them individually.
+               Switching an icon off only takes it off the page — each
+               shortcut (Ctrl+K, Ctrl+S, bare G, bare T) is bound to the
+               document, not to the button, so it keeps working regardless. -->
           <div
             id="buttons-settings-wrapper"
             class="item-wrapper"
@@ -990,6 +987,49 @@
             <div
               class="item position"
               content-id="settings-btn"
+              default-horizontal="right"
+              default-vertical="bottom"
+            ></div>
+
+            <div class="item">
+              <span>Show Google Button</span>
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  data-widget-toggle="google-wrapper"
+                  data-widget-name="google"
+                />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p class="settings-note">
+              G still opens the Google overview with the icon hidden.
+            </p>
+            <div
+              class="item position"
+              content-id="google-wrapper"
+              default-horizontal="right"
+              default-vertical="top"
+            ></div>
+
+            <div class="item">
+              <span>Show Todo Icon</span>
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  data-widget-toggle="todo-btn"
+                  data-widget-name="todo"
+                />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p class="settings-note">
+              T still opens the list with the icon hidden. Tasks can also be
+              added, finished or removed from the console — type help there.
+            </p>
+            <div
+              class="item position"
+              content-id="todo-btn"
               default-horizontal="right"
               default-vertical="bottom"
             ></div>
@@ -1043,19 +1083,22 @@
             </div>
             <div class="item">
               <span>Glass Color</span>
-              <input
-                type="color"
-                id="glass-color-picker"
-                data-default="#99988b"
-              />
-              <input
-                type="text"
-                class="hex-input"
-                id="glass-hex-input"
-                placeholder="#99988B"
-                maxlength="7"
-                spellcheck="false"
-              />
+              <div class="color-input-group">
+                <input
+                  type="text"
+                  class="color-swatch"
+                  id="glass-color-picker"
+                  data-default="#99988b2e"
+                />
+                <input
+                  type="text"
+                  class="hex-input"
+                  id="glass-hex-input"
+                  placeholder="#99988B"
+                  maxlength="9"
+                  spellcheck="false"
+                />
+              </div>
             </div>
           </div>
 
@@ -1142,6 +1185,17 @@
           </svg>
         </div>
       </div>
+
+      <!-- Todo -->
+      <button
+        id="todo-btn"
+        class="settings-container glass-card"
+        type="button"
+        aria-label="Open todo list"
+        data-shortcut="T"
+      >
+        <img src="assets/icon/todo.svg" alt="todo" />
+      </button>
     </section>
 
     <!-- Google apps overview. Sibling of #foreground for the same reason as
@@ -1154,6 +1208,42 @@
       <!-- The Edit tile is one more entry google.js appends to this, not
            markup of its own — see renderGooglePanel. -->
       <div class="item-container"></div>
+    </div>
+
+    <!-- Todo. Not a sidebar and not a backdrop overlay: the cards float
+         directly on the page in the top-left corner, everything else stays
+         visible and clickable, and the only ways to close it are the button
+         below and clicking the icon again — see the note in todo.js. -->
+    <div id="todo-panel" class="hidden">
+      <div id="todo-panel-header">
+        <span>Todo</span>
+        <button id="todo-panel-close" type="button" aria-label="Close todo list">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="2" />
+            <path d="M9 4v16" stroke="currentColor" stroke-width="2" />
+            <path
+              d="M16 9.5l-3 2.5 3 2.5"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <div id="todo-new-row" class="todo-item">
+        <input
+          id="todo-text-input"
+          type="text"
+          placeholder="Add a task&hellip;"
+        />
+        <select id="todo-priority-input" aria-label="Priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div id="todo-list"></div>
     </div>
 
     <!-- Console. Deliberately a sibling of #foreground rather than a child:
@@ -1185,6 +1275,9 @@
     <!-- First: patches localStorage so every later write mirrors to sync. -->
     <script src="assets/js/sync.js"></script>
     <script src="assets/js/utils.js"></script>
+    <!-- Before settings.js: makes every .color-swatch input reactive so
+         settings.js's own colorPicker.value = ... assignments repaint it. -->
+    <script src="assets/js/colorpicker.js"></script>
     <script src="assets/js/settings.js"></script>
     <!-- Ahead of bookmark.js and shortcuts.js, which is a real requirement
          and not tidiness: both draw a list of links as soon as chrome answers
@@ -1197,6 +1290,7 @@
     <script src="assets/js/clock.js"></script>
     <script src="assets/js/bookmark.js"></script>
     <script src="assets/js/shortcuts.js"></script>
+    <script src="assets/js/todo.js"></script>
     <script src="assets/js/background-video.js"></script>
     <script src="assets/js/background.js"></script>
     <script src="assets/js/quote.js"></script>

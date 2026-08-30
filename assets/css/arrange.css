@@ -98,6 +98,31 @@ body.arranging #arrange-bar {
   opacity: 0.9;
 }
 
+/* Figma/Adobe XD-style alignment guides: unlike the centre lines above,
+   which always span the full screen, these only appear between the widget
+   being dragged and whichever other widget it now lines up with — drawn
+   fresh on every pointermove by drawAlignGuides in arrange.js, cleared the
+   moment nothing lines up any more. */
+#arrange-align-guides {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+}
+
+.arrange-align-guide {
+  position: fixed;
+  background: #1abc9c;
+}
+
+.arrange-align-guide.v {
+  width: 1px;
+}
+
+.arrange-align-guide.h {
+  height: 1px;
+}
+
 /* Only in arrange mode does a widget become a draggable object. Its contents
    stop taking pointer events so a shortcut or bookmark cannot swallow the
    drag or follow its link. */

@@ -13,7 +13,7 @@ const DEFAULT_SHORTCUTS = [
 // ---------------------------
 async function loadShortcuts() {
     const shortcutsWrapper = document.querySelector('#shortcuts-wrapper');
-    const sidebarShortcutsWrapper = document.querySelector('#shortcut-sidebar-overlay .shortcuts-wrapper');
+    const settingsShortcutsWrapper = document.querySelector('#shortcut-settings-wrapper .shortcuts-wrapper');
 
     // GET SHORTCUTS FROM CHROME STORAGE
     let { shortcuts } = await chrome.storage.sync.get("shortcuts");
@@ -29,12 +29,9 @@ async function loadShortcuts() {
     `;
 
     const editBtn = shortcutsWrapper.querySelector('.add-more');
-    editBtn.addEventListener('click', () => {
-        overlay.classList.remove('hidden');
-        overlay.classList.add('show');
-    });
+    editBtn.addEventListener('click', openShortcutSettings);
 
-    sidebarShortcutsWrapper.innerHTML = '';
+    settingsShortcutsWrapper.innerHTML = '';
 
     // Render shortcuts
     for (let i = shortcuts.length - 1; i >= 0; i--) {
@@ -53,11 +50,19 @@ async function loadShortcuts() {
         shortcutsWrapper.prepend(shortcut);
 
 
-        // SIDEBAR LIST
-        const sidebarShortcuts = document.createElement('div');
-        sidebarShortcuts.classList.add('item-wrapper');
-        sidebarShortcuts.setAttribute("draggable", "true");
-        sidebarShortcuts.innerHTML = `
+        // SETTINGS LIST
+        const settingsRow = document.createElement('div');
+        // Not .item-wrapper: settings.js's outer tab switcher finds every
+        // top-level settings panel with document.querySelectorAll('#settings-
+        // sidebar .item-wrapper') and sets display:none directly on whichever
+        // ones are not the active tab. Reusing that class name here — this
+        // predates the sidebar being folded into this tab — meant every row
+        // in this list, having no item-name of its own to match, got hidden
+        // the same way on every single tab switch, including switching to
+        // this very tab. shortcut-row keeps the row out of that sweep.
+        settingsRow.classList.add('shortcut-row');
+        settingsRow.setAttribute("draggable", "true");
+        settingsRow.innerHTML = `
             <img src="assets/icon/drug.svg" alt="Drag" draggable="false">
             <div class="item">
                 <img class="favicon" alt="Shortcut">
@@ -65,13 +70,13 @@ async function loadShortcuts() {
                 <img class="close" src="assets/icon/close.svg" alt="Close">
             </div>
         `;
-        applyLinkIcon(sidebarShortcuts.querySelector('.favicon'), url);
+        applyLinkIcon(settingsRow.querySelector('.favicon'), url);
 
         // DELETE BUTTON
-        const closeBtn = sidebarShortcuts.querySelector('.close');
+        const closeBtn = settingsRow.querySelector('.close');
         closeBtn.addEventListener('click', () => removeShortcut(url));
 
-        sidebarShortcutsWrapper.prepend(sidebarShortcuts);
+        settingsShortcutsWrapper.prepend(settingsRow);
     }
 }
 
@@ -80,12 +85,12 @@ loadShortcuts();
 
 
 // ---------------------------
-// Remove shortcut
+// Add / remove shortcut
 // ---------------------------
-// Shared by the sidebar's input and the console's "shortcut add", so the two
-// cannot drift. Normalising before the duplicate check matters: comparing the
-// raw text but storing the normalised form let "github.com" be added again
-// and again, since the stored "https://github.com" never matched it.
+// Shared by the settings input and the console, so the two cannot drift.
+// Normalising before the duplicate check matters: comparing the raw text but
+// storing the normalised form let "github.com" be added again and again,
+// since the stored "https://github.com" never matched it.
 async function addShortcut(url) {
     const full = addHttpToUrl(url.trim());
 
@@ -115,32 +120,26 @@ async function removeShortcut(url) {
 
 
 // ---------------------------
-// Sidebar open/close
+// Add-more opens Settings on the Shortcuts tab's own sub-tab — there is no
+// sidebar of its own any more, so this is the one place the list lives now,
+// the same as every other widget's settings.
 // ---------------------------
-const overlay = document.getElementById('shortcut-sidebar-overlay');
-const addButton = document.querySelector('#shortcuts-wrapper .add-more');
-
-addButton.onclick = () => {
-    overlay.classList.remove('hidden');
-    overlay.classList.add('show');
-};
-
-overlay.onclick = e => {
-    if (e.target === overlay) {
-        overlay.classList.remove('show');
-        setTimeout(() => overlay.classList.add('hidden'), 250);
-    }
-};
+function openShortcutSettings() {
+    openSettings();
+    document.querySelector('#settings-sidebar .tabs > li[setting-btn="shortcut"]')?.click();
+    document.querySelector('#shortcut-settings-wrapper .sub-tabs > li[sub-tab-btn="items"]')?.click();
+    document.getElementById('shortcut-url-input')?.focus();
+}
 
 
 // ---------------------------
 // Drag + drop sortable list
 // ---------------------------
-const sortableList = document.querySelector('#shortcut-sidebar-overlay .shortcuts-wrapper');
+const sortableList = document.querySelector('#shortcut-settings-wrapper .shortcuts-wrapper');
 let draggedItem = null;
 
 sortableList.addEventListener("dragstart", (e) => {
-    if (e.target.classList.contains("item-wrapper")) {
+    if (e.target.classList.contains("shortcut-row")) {
         draggedItem = e.target;
         e.target.classList.add("dragging");
     }
@@ -155,7 +154,7 @@ sortableList.addEventListener("dragend", (e) => {
 
 sortableList.addEventListener("dragover", (e) => {
     e.preventDefault();
-    const items = [...sortableList.querySelectorAll('.item-wrapper:not(.dragging)')];
+    const items = [...sortableList.querySelectorAll('.shortcut-row:not(.dragging)')];
     const mouseY = e.clientY;
 
     let nextItem = items.find(item => {
@@ -174,7 +173,7 @@ sortableList.addEventListener("dragover", (e) => {
 sortableList.addEventListener("dragend", async () => {
     let newOrder = [];
 
-    sortableList.querySelectorAll(".item-wrapper span").forEach(el => {
+    sortableList.querySelectorAll(".shortcut-row span").forEach(el => {
         newOrder.push(el.textContent);
     });
 
@@ -187,7 +186,7 @@ sortableList.addEventListener("dragend", async () => {
 // ---------------------------
 // Add new shortcut
 // ---------------------------
-const urlInput = document.querySelector('#shortcut-sidebar-overlay #shortcut-url-input');
+const urlInput = document.getElementById('shortcut-url-input');
 
 urlInput.addEventListener('keypress', async (e) => {
     const url = e.target.value.trim();
@@ -196,19 +195,3 @@ urlInput.addEventListener('keypress', async (e) => {
         urlInput.value = '';
     }
 })
-
-// addShortcutBtn.addEventListener('click', async () => {
-//     const url = urlInput.value.trim();
-
-//     if (!url) return;
-
-//     let { shortcuts } = await chrome.storage.sync.get("shortcuts");
-//     if (!shortcuts) shortcuts = [];
-
-//     if (!shortcuts.includes(url)) shortcuts.push(url);
-
-//     await chrome.storage.sync.set({ shortcuts });
-
-//     loadShortcuts();
-//     urlInput.value = '';
-// });

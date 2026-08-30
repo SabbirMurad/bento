@@ -588,6 +588,7 @@ document.addEventListener('keydown', e => {
     if (typeof closeSettings === 'function') closeSettings();
     if (typeof closeConsole === 'function') closeConsole();
     if (typeof closeGooglePanel === 'function') closeGooglePanel();
+    if (typeof closeTodoPanel === 'function') closeTodoPanel();
 
     openBookmarkSidebar();
 });
