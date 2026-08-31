@@ -286,9 +286,19 @@
   flex-shrink: 0;
   width: 14px;
   height: 14px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: flex;
   cursor: pointer;
   opacity: 0.7;
   transition: opacity 0.15s ease;
+}
+
+.todo-remove img {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .todo-remove:hover {

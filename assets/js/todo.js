@@ -164,10 +164,19 @@ function buildTodoRow(todo, number) {
     priority.appendChild(priorityLabel);
     priority.addEventListener('click', () => setTodoPriorityById(todo.id, nextPriority(todo.priority)));
 
-    const remove = document.createElement('img');
-    remove.src = 'assets/icon/close.svg';
-    remove.alt = 'Remove';
+    // A button like the check and the flag beside it rather than a bare <img>
+    // with a click handler, so it is not the one control on the row that
+    // cannot be tabbed to. The icon is decorative once the button is named.
+    const remove = document.createElement('button');
+    remove.type = 'button';
     remove.className = 'todo-remove';
+    remove.setAttribute('aria-label', `Remove: ${todo.text}`);
+
+    const removeIcon = document.createElement('img');
+    removeIcon.src = 'assets/icon/close.svg';
+    removeIcon.alt = '';
+    remove.appendChild(removeIcon);
+
     remove.addEventListener('click', () => removeTodoById(todo.id));
 
     row.append(check, numberEl, text, priority, remove);
@@ -230,7 +239,16 @@ todoBtn.setAttribute('aria-expanded', 'false');
 // Pinned at top-left (see todo.css) rather than anchored to the icon, so
 // there is nothing to compute here beyond the class toggle itself — the
 // slide in and out is CSS driven.
+
+// Cleared on the way back in, same as cpHideTimer in colorpicker.js: .hidden
+// carries visibility:hidden and pointer-events:none while .show only overrides
+// the transform, so a close still pending when the panel is reopened lands
+// 300ms later and leaves it slid into place but invisible and unclickable —
+// open as far as the toggle is concerned, gone as far as the eye is.
+let todoHideTimer;
+
 function openTodoPanel() {
+    clearTimeout(todoHideTimer);
     todoPanel.classList.remove('hidden');
     todoPanel.classList.add('show');
     todoBtn.setAttribute('aria-expanded', 'true');
@@ -240,7 +258,8 @@ function closeTodoPanel() {
     if (!todoPanel.classList.contains('show')) return;
     todoPanel.classList.remove('show');
     todoBtn.setAttribute('aria-expanded', 'false');
-    setTimeout(() => todoPanel.classList.add('hidden'), 300);
+    clearTimeout(todoHideTimer);
+    todoHideTimer = setTimeout(() => todoPanel.classList.add('hidden'), 300);
 }
 
 todoBtn.addEventListener('click', () => {
