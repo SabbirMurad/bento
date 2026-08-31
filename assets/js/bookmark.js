@@ -367,6 +367,23 @@ loadBookmarks((tree) => {
 });
 
 
+// The icon and label every bookmark link carries. Built rather than
+// interpolated into innerHTML: a title is whatever the page that was saved
+// called itself, so one holding a quote or an angle bracket would otherwise be
+// parsed as markup here instead of shown as text. The <img> is left unlabelled
+// on purpose — the span beside it already names the link, and an alt repeating
+// it only makes a screen reader read the same thing twice.
+function fillBookmarkLink(item, node) {
+    const icon = document.createElement("img");
+    icon.alt = "";
+    applyLinkIcon(icon, node.url);
+
+    const label = document.createElement("span");
+    label.textContent = node.title || node.url;
+
+    item.replaceChildren(icon, label);
+}
+
 function renderMainBookmark(nodes) {
     const container = document.createElement("div");
     container.classList.add("container");
@@ -377,11 +394,7 @@ function renderMainBookmark(nodes) {
             item.setAttribute("href", node.url);
             item.className = "bookmark-item";
             item.classList.add("glass-card");
-            item.innerHTML = `
-                <img alt="${node.title || node.url}">
-                <span>${node.title || node.url}</span>
-            `;
-            applyLinkIcon(item.querySelector('img'), node.url);
+            fillBookmarkLink(item, node);
 
             container.appendChild(item);
         }
@@ -431,11 +444,7 @@ function renderBookmarkChildren(nodes, folderId) {
             item.className = "bookmark-item";
             item.draggable = true;
             item.dataset.bmId = node.id;
-            item.innerHTML = `
-                <img alt="${node.title || node.url}">
-                <span>${node.title || node.url}</span>
-            `;
-            applyLinkIcon(item.querySelector('img'), node.url);
+            fillBookmarkLink(item, node);
 
             container.appendChild(item);
         }
@@ -487,8 +496,7 @@ function renderSidebarNode(node) {
         const item = document.createElement("a");
         item.setAttribute("href", node.url);
         item.className = "bookmark-sidebar-item";
-        item.innerHTML = `<img alt="${node.title || node.url}"><span>${node.title || node.url}</span>`;
-        applyLinkIcon(item.querySelector('img'), node.url);
+        fillBookmarkLink(item, node);
         return item;
     }
 
