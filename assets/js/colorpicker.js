@@ -172,16 +172,20 @@ function cpBuildPopover() {
         cpClosePopover();
     });
 
-    // stopImmediatePropagation, and only while the popover is actually open:
-    // settings.js has its own document-level Escape listener that closes the
-    // whole settings panel, registered after this one loads. Left alone,
-    // Escape-to-dismiss-the-popover would also close settings out from under
-    // it — consuming the key here is what keeps the two independent.
+    // Capture phase, and only while the popover is actually open. settings.js
+    // has its own document-level Escape listener that closes the whole
+    // settings panel; left alone, Escape-to-dismiss-the-popover would close
+    // settings out from under it. Bubble-phase listeners on the same node run
+    // in registration order, and this one is registered lazily — cpBuildPopover
+    // does not run until the first swatch is clicked, long after settings.js
+    // loaded — so consuming the key there would always be too late. Capture
+    // runs on the way down, ahead of every bubble listener no matter who
+    // registered first, which is what actually keeps the two independent.
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape' || !cpPopover.classList.contains('show')) return;
         e.stopImmediatePropagation();
         cpClosePopover();
-    });
+    }, true);
 }
 
 // Pointer capture rather than a document-level mousemove/mouseup pair kept
@@ -335,11 +339,22 @@ document.querySelectorAll('.color-swatch').forEach(input => {
     // input from ever looking editable while it is still a real input.
     input.addEventListener('mousedown', e => e.preventDefault());
 
-    input.addEventListener('click', () => {
+    const toggle = () => {
         if (cpPopover && cpPopover.classList.contains('show') && cpActiveSwatch === input) {
             cpClosePopover();
         } else {
             cpOpenPopover(input);
         }
+    };
+
+    input.addEventListener('click', toggle);
+
+    // role="button" and a tab stop only get you to the swatch. An <input> does
+    // not turn Enter or Space into a click the way a real <button> does, so
+    // without this the swatch is reachable by keyboard and then does nothing.
+    input.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        toggle();
     });
 });
