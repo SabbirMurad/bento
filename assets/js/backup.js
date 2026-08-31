@@ -14,6 +14,17 @@ const BACKUP_VERSION = 1;
 // "Preset preview" section near the bottom of this file.
 const PENDING_PRESET_KEY = 'bento-pending-preset';
 
+// Which tab that marker belongs to. sessionStorage survives that tab's own
+// reload — which is the whole mechanism the preview runs on — and is invisible
+// to every other tab, which is exactly the distinction the marker needs and
+// localStorage cannot make.
+const PREVIEW_TOKEN_KEY = 'bento-preview-token';
+
+// How long a marker whose tab is gone is kept before another tab sweeps it.
+// Generous on purpose: the sweep runs in tabs that do not own the preview, and
+// the one thing it must never do is clear one the owning tab is still showing.
+const PREVIEW_STALE_MS = 30 * 60 * 1000;
+
 const exportSettingsBtn = document.getElementById('export-settings');
 const importSettingsBtn = document.getElementById('import-settings');
 const importSettingsFile = document.getElementById('import-settings-file');
@@ -96,6 +107,17 @@ async function restoreBackup(backup) {
     });
 
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync && backup.synced) {
+        // Removed first, not just written over: set() merges, so a key the
+        // backup does not carry would survive and leave the result a blend of
+        // two setups rather than the one being restored. It shows up most when
+        // reverting a preset preview — a sync key the preset introduced that
+        // the snapshot behind it never had would otherwise outlive the revert.
+        // The sync stamp is left alone; pushSettings() rewrites it below.
+        const existing = await chrome.storage.sync.get(null);
+        const stale = Object.keys(existing)
+            .filter(key => key !== SETTINGS_SYNC_KEY && !(key in backup.synced));
+        if (stale.length) await chrome.storage.sync.remove(stale);
+
         await chrome.storage.sync.set(backup.synced);
     }
 
@@ -232,7 +254,11 @@ async function applyPreset(file, name) {
         const revertTo = await buildBackup();
         closeSettings();
         await restoreBackup(backup);
-        localStorage.setItem(PENDING_PRESET_KEY, JSON.stringify({ name, revertTo }));
+
+        // The token pairs the marker with this tab; see checkPendingPreset.
+        const token = crypto.randomUUID();
+        localStorage.setItem(PENDING_PRESET_KEY, JSON.stringify({ name, revertTo, token, at: Date.now() }));
+        sessionStorage.setItem(PREVIEW_TOKEN_KEY, token);
 
         showPresetStatus(`Previewing ${name}. Reloading…`);
         setTimeout(() => location.reload(), 400);
@@ -298,13 +324,30 @@ function checkPendingPreset() {
         return;
     }
 
+    // Only the tab that applied the preset gets to decide it. This is a new
+    // tab page, so a second one is a Ctrl+T away: without this check that tab
+    // would fall into the "already shown" branch below and revert a preview
+    // the first tab is still sitting in front of, leaving its confirm bar
+    // wired to a marker that no longer exists.
+    if (sessionStorage.getItem(PREVIEW_TOKEN_KEY) !== pending.token) {
+        // A marker nobody owns any more: the tab that made it was closed
+        // mid-preview, so there is no one left to ask and the preset stays.
+        // Dropping the marker only stops the snapshot behind it sitting in
+        // localStorage for good. A marker with no timestamp predates this
+        // scheme and has no owner that could ever match, so it goes now.
+        if (!pending.at || Date.now() - pending.at > PREVIEW_STALE_MS) {
+            localStorage.removeItem(PENDING_PRESET_KEY);
+        }
+        return;
+    }
+
     // A preview gets exactly the one load it was reloaded for to be kept or
-    // reverted. Finding the marker still here on a later load — a plain
-    // refresh, a closed tab reopened — means that load came and went with
-    // neither, so it is treated the same as clicking Revert rather than left
-    // to linger indefinitely.
+    // reverted. Finding the marker still here on a later load of the same tab
+    // — a plain refresh — means that load came and went with neither, so it is
+    // treated the same as clicking Revert rather than left to linger.
     if (pending.shown) {
         localStorage.removeItem(PENDING_PRESET_KEY);
+        sessionStorage.removeItem(PREVIEW_TOKEN_KEY);
         restoreBackup(pending.revertTo).then(() => location.reload());
         return;
     }
@@ -316,11 +359,15 @@ function checkPendingPreset() {
 
     presetConfirmKeep.onclick = () => {
         localStorage.removeItem(PENDING_PRESET_KEY);
+        sessionStorage.removeItem(PREVIEW_TOKEN_KEY);
         document.body.classList.remove('previewing-preset');
     };
 
+    // restoreBackup clears localStorage, which takes the marker with it; the
+    // token is this tab's own and has to be dropped by hand.
     presetConfirmCancel.onclick = async () => {
         document.body.classList.remove('previewing-preset');
+        sessionStorage.removeItem(PREVIEW_TOKEN_KEY);
         await restoreBackup(pending.revertTo);
         location.reload();
     };
