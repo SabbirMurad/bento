@@ -12,6 +12,7 @@ const TODO_PRIORITY_LABEL = { high: 'High', medium: 'Medium', low: 'Low' };
 const TODO_DEFAULT_PRIORITY = 'medium';
 
 const todoBtn = document.getElementById('todo-btn');
+const todoBadge = document.getElementById('todo-badge');
 const todoPanel = document.getElementById('todo-panel');
 const todoPanelClose = document.getElementById('todo-panel-close');
 const todoListEl = document.getElementById('todo-list');
@@ -179,6 +180,12 @@ function renderTodos(todos) {
 
     const pending = sortedPending(todos);
     const done = completedTodos(todos);
+
+    // Empty text is what hides the badge (see #todo-badge:empty in
+    // todo.css), so nothing pending is the same "don't show it" case as
+    // never having rendered at all — one rule instead of a separate
+    // show/hide toggle to keep in sync with this count.
+    todoBadge.textContent = pending.length ? (pending.length > 9 ? '9+' : String(pending.length)) : '';
 
     if (!pending.length && !done.length) {
         const empty = document.createElement('p');

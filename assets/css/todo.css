@@ -8,6 +8,35 @@
   bottom: 140px;
 }
 
+/* Pending-count badge. #todo-btn is already position:absolute (see
+   .settings-container in settings.css), so it is its own positioning
+   context — no extra position:relative needed here for this to anchor to
+   its corner. Empty text (nothing pending) is what hides it; toggled by
+   renderTodos in todo.js rather than by a separate show/hide class, so
+   there is only one place that decides whether a badge is showing. */
+#todo-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #fd4b4b;
+  border: 1.5px solid rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+#todo-badge:empty {
+  display: none;
+}
+
 /* ---------------------------
    The panel — not a sidebar and not a modal. There is no backdrop covering
    the page, so nothing behind it is dimmed or blocked, and clicking
