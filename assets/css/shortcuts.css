@@ -43,18 +43,114 @@
   }
 }
 
-/* Icon Background switched off: the glass card comes away and the icons sit
-   straight on the wallpaper.
+/* Container style — six shapes where there used to be one Icon Background
+   switch.
 
-   Set on the wrapper rather than by taking .glass-card off each tile, because
-   loadShortcuts rewrites its children every time a shortcut is added, removed
-   or reordered — the wrapper itself survives all of that, the same way the
-   .vertical layout class does.
+   Each is one class on the wrapper rather than something taken off each tile,
+   because loadShortcuts rewrites its children every time a shortcut is added,
+   removed or reordered — the wrapper itself survives all of that, the same way
+   the .vertical layout class does. The preview tiles in the settings panel
+   carry the same class, so each style is described in one rule instead of
+   drifting between the page and the picker.
+
+   Glass has no rule of its own: it is what .glass-card already draws, and the
+   shape the other five are departures from. */
+
+/* The preview tile's default shape, matching the 8px that #shortcuts-wrapper
+   .item gives the real one — .glass-card's own 20px is meant for a panel, and
+   there is no wrapper rule over here to correct it.
+
+   Two classes and no id, deliberately: every container-* rule below outranks
+   it, so a preview only departs from this when its style means to. Setting
+   this alongside the width in settings.css instead put an id in front of it,
+   which flattened all six previews to the same shape. */
+.shortcut-style .shortcut-style-preview {
+  border-radius: 8px;
+}
+
+#shortcuts-wrapper.container-rounded .item,
+.shortcut-style.container-rounded .shortcut-style-preview {
+  border-radius: 14px;
+}
+
+#shortcuts-wrapper.container-circle .item,
+.shortcut-style.container-circle .shortcut-style-preview {
+  border-radius: 50%;
+}
+
+#shortcuts-wrapper.container-square .item,
+.shortcut-style.container-square .shortcut-style-preview {
+  border-radius: 0;
+}
+
+/* Rotated rather than drawn as a diamond, so the tile keeps its border and its
+   glass. Scaled down with it: a 40px square turned 45 degrees needs 57px of
+   room, which at a tight spacing would have it touching its neighbours —
+   layout never sees a transform. The icon turns back the other way, and rides
+   the same scale, so it stays upright and in proportion. */
+#shortcuts-wrapper.container-diamond .item,
+.shortcut-style.container-diamond .shortcut-style-preview {
+  border-radius: 6px;
+  transform: rotate(45deg) scale(0.8);
+}
+
+#shortcuts-wrapper.container-diamond .item img,
+.shortcut-style.container-diamond .shortcut-style-preview img {
+  transform: rotate(-45deg);
+}
+
+/* clip-path cuts the border along with everything else, which would leave it
+   drawn on the two flat edges and gone from the four angled ones. Making it
+   transparent is what keeps the shape clean — the fill and the blur behind it
+   are clipped correctly and carry the tile on their own. */
+#shortcuts-wrapper.container-hexagon .item,
+.shortcut-style.container-hexagon .shortcut-style-preview {
+  border-color: transparent;
+  border-radius: 0;
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+}
+
+/* Two opposite corners round, two square. */
+#shortcuts-wrapper.container-leaf .item,
+.shortcut-style.container-leaf .shortcut-style-preview {
+  border-radius: 50% 0;
+}
+
+/* Eight radii, none of them matching: the one shape here that is not
+   symmetrical about anything. */
+#shortcuts-wrapper.container-blob .item,
+.shortcut-style.container-blob .shortcut-style-preview {
+  border-radius: 74% 26% 58% 42% / 34% 66% 34% 66%;
+}
+
+/* One corner sliced off. Same clip-path caveat about the border as the
+   hexagon above. */
+#shortcuts-wrapper.container-notch .item,
+.shortcut-style.container-notch .shortcut-style-preview {
+  border-color: transparent;
+  border-radius: 0;
+  clip-path: polygon(0 0, 68% 0, 100% 32%, 100% 100%, 0 100%);
+}
+
+/* Outline keeps the edge and drops everything inside it, so the border has to
+   carry the tile on its own and is brightened to do it. */
+#shortcuts-wrapper.container-outline .item,
+.shortcut-style.container-outline .shortcut-style-preview {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: none;
+}
+
+/* None: the card comes away entirely and the icons sit straight on the
+   wallpaper.
 
    The border is only made transparent, not removed. box-sizing is content-box
    here, so dropping the 1px would pull every tile in by 2px and shuffle the
    whole row. */
-#shortcuts-wrapper.no-card .item {
+#shortcuts-wrapper.container-none .item,
+.shortcut-style.container-none .shortcut-style-preview {
   background: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -65,14 +161,15 @@
 /* The card was doing the work of separating the icons from whatever is behind
    them. Without it a pale favicon on a pale background disappears, so the
    icons get their own lift instead. */
-#shortcuts-wrapper.no-card .item img {
+#shortcuts-wrapper.container-none .item img,
+.shortcut-style.container-none .shortcut-style-preview img {
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
 }
 
 /* The edit icon is drawn smaller than a favicon so it does not crowd the tile
    it sits in. With no tile there is nothing to crowd, and being the odd one
    out in a row of bare icons is what shows instead. */
-#shortcuts-wrapper.no-card .item.add-more img {
+#shortcuts-wrapper.container-none .item.add-more img {
   width: 24px;
   height: 24px;
 }
@@ -90,7 +187,7 @@
   filter: grayscale(1);
 }
 
-#shortcuts-wrapper.no-card.mono .item img {
+#shortcuts-wrapper.container-none.mono .item img {
   filter: grayscale(1) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
 }
 

@@ -56,7 +56,10 @@ function openDB() {
     if (dbPromise) return dbPromise;
 
     dbPromise = new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, 2);
+        // Version 3 added "setups", version 4 "fonts". Every store is created
+        // behind a contains() check rather than a version branch, so an install
+        // on any earlier version arrives at the same schema in one upgrade.
+        const request = indexedDB.open(DB_NAME, 4);
 
         request.onupgradeneeded = () => {
             const db = request.result;
@@ -68,9 +71,38 @@ function openDB() {
             if (!db.objectStoreNames.contains("settings")) {
                 db.createObjectStore("settings");
             }
+
+            // Arrangements saved by name, see setups.js. Nothing else reads
+            // this store, and no restore clears it.
+            if (!db.objectStoreNames.contains("setups")) {
+                db.createObjectStore("setups", { keyPath: "id" });
+            }
+
+            // Typefaces added from a file, see fonts.js. Also untouched by a
+            // restore: a font is a file somebody picked off this machine, not
+            // a setting, and no backup carries one.
+            if (!db.objectStoreNames.contains("fonts")) {
+                db.createObjectStore("fonts", { keyPath: "id" });
+            }
         };
 
-        request.onsuccess = () => resolve(request.result);
+        request.onsuccess = () => {
+            const db = request.result;
+            // A connection held open at the old version blocks the upgrade for
+            // every tab that comes after it, and this is a new tab page — one
+            // sitting open for days is normal, not an edge case. Stepping aside
+            // costs this page its connection until it is reloaded; refusing to
+            // would cost every later page theirs for as long as this one lives.
+            db.onversionchange = () => db.close();
+            resolve(db);
+        };
+
+        // Only reachable from a tab opened before the handler above shipped,
+        // which is exactly the tab that is there during the upgrade adding it.
+        // Failing with something to act on beats waiting forever with nothing.
+        request.onblocked = () => reject(new Error(
+            'Close your other new tabs and reload — Bento is upgrading its storage.'));
+
         request.onerror = () => reject(request.error);
     });
 

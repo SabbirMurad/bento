@@ -231,22 +231,25 @@ function showPresetStatus(message, isError = false) {
     }, 6000);
 }
 
-// Guards against a second tile being clicked mid-apply — restoreBackup clears
+// Guards against a second one being started mid-apply — restoreBackup clears
 // localStorage partway through, so overlapping runs would race each other
-// there rather than simply queueing.
+// there rather than simply queueing. Shared by both callers: a bundled preset
+// and a setup saved from setups.js end up in the same function and collide
+// just as badly.
 let applyingPreset = false;
 
-async function applyPreset(file, name) {
-    if (applyingPreset) return;
+// Puts a whole backup on the page as something the next load offers to keep or
+// undo. Both the bundled presets and your own saved setups come through here —
+// the difference between them is upstream, in where the backup came from.
+//
+// Returns false without doing anything if an apply is already running. On
+// success the caller is expected to reload: the marker written here is what the
+// load after it reads.
+async function startPreview(backup, name, { keepLabel } = {}) {
+    if (applyingPreset) return false;
     applyingPreset = true;
-    showPresetStatus(`Applying ${name}…`);
 
     try {
-        const response = await fetch(file);
-        if (!response.ok) throw new Error(`${file} is missing from this build.`);
-
-        const backup = await response.json();
-
         // What is here right now, so a preview that gets cancelled has
         // something to come back to. Read before restoreBackup touches
         // anything, written after — restoreBackup starts by clearing
@@ -257,14 +260,34 @@ async function applyPreset(file, name) {
 
         // The token pairs the marker with this tab; see checkPendingPreset.
         const token = crypto.randomUUID();
-        localStorage.setItem(PENDING_PRESET_KEY, JSON.stringify({ name, revertTo, token, at: Date.now() }));
+        localStorage.setItem(PENDING_PRESET_KEY, JSON.stringify({
+            name, revertTo, token, keepLabel, at: Date.now(),
+        }));
         sessionStorage.setItem(PREVIEW_TOKEN_KEY, token);
+
+        return true;
+    } catch (error) {
+        applyingPreset = false;
+        throw error;
+    }
+}
+
+async function applyPreset(file, name) {
+    showPresetStatus(`Applying ${name}…`);
+
+    try {
+        const response = await fetch(file);
+        if (!response.ok) throw new Error(`${file} is missing from this build.`);
+
+        if (!await startPreview(await response.json(), name)) {
+            showPresetStatus('Something else is still being applied.', true);
+            return;
+        }
 
         showPresetStatus(`Previewing ${name}. Reloading…`);
         setTimeout(() => location.reload(), 400);
     } catch (error) {
         showPresetStatus(`Could not apply ${name}: ${error.message}`, true);
-        applyingPreset = false;
     }
 }
 
@@ -293,6 +316,24 @@ function renderPresetGallery() {
 
         fragment.appendChild(item);
     });
+
+    // The tile after the last real one, rather than a sentence underneath the
+    // gallery. In the grid it reads as the space the next preset will fill,
+    // which is what the sentence was trying to say. Not an .item: that class
+    // carries the hover and the pointer cursor, and there is nothing here to
+    // click.
+    const soon = document.createElement('div');
+    soon.className = 'preset-soon';
+    soon.innerHTML = `
+        <div class="preset-soon-slot">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
+            <path d="M18.4 15.4l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/>
+          </svg>
+        </div>
+        <p>More coming soon</p>
+    `;
+    fragment.appendChild(soon);
 
     presetGallery.replaceChildren(fragment);
 }
@@ -355,6 +396,14 @@ function checkPendingPreset() {
     localStorage.setItem(PENDING_PRESET_KEY, JSON.stringify(pending));
 
     presetConfirmName.textContent = pending.name;
+
+    // A bundled preset is kept by unlocking it, and the markup says so with a
+    // padlock. A setup you saved yourself was never locked, so the same bar has
+    // to say something else — set here rather than in the markup, because one bar
+    // serves both. The padlock is a child of this button, so replacing the
+    // children is what takes it away along with the old word.
+    if (pending.keepLabel) presetConfirmKeep.replaceChildren(pending.keepLabel);
+
     document.body.classList.add('previewing-preset');
 
     presetConfirmKeep.onclick = () => {

@@ -619,6 +619,7 @@
           >
             <ul class="sub-tabs">
               <li class="active" sub-tab-btn="items">Shortcuts</li>
+              <li sub-tab-btn="container">Container style</li>
               <li sub-tab-btn="other">Other settings</li>
             </ul>
 
@@ -640,6 +641,121 @@
               </div>
             </div>
 
+            <div class="sub-pane" sub-pane="container">
+              <div class="item">
+                <div
+                  class="shortcut-style-wrapper"
+                  role="group"
+                  aria-label="Shortcut container style"
+                >
+                <div
+                  class="shortcut-style container-glass"
+                  data-container-style="glass"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>Glass</p>
+                </div>
+                <div
+                  class="shortcut-style container-rounded"
+                  data-container-style="rounded"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>Rounded</p>
+                </div>
+                <div
+                  class="shortcut-style container-circle"
+                  data-container-style="circle"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>Circle</p>
+                </div>
+                <div
+                  class="shortcut-style container-square"
+                  data-container-style="square"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>Square</p>
+                </div>
+                <div
+                  class="shortcut-style container-diamond"
+                  data-container-style="diamond"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>Diamond</p>
+                </div>
+                <div
+                  class="shortcut-style container-hexagon"
+                  data-container-style="hexagon"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>Hexagon</p>
+                </div>
+                <div
+                  class="shortcut-style container-leaf"
+                  data-container-style="leaf"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>Leaf</p>
+                </div>
+                <div
+                  class="shortcut-style container-blob"
+                  data-container-style="blob"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>Blob</p>
+                </div>
+                <div
+                  class="shortcut-style container-notch"
+                  data-container-style="notch"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>Notch</p>
+                </div>
+                <div
+                  class="shortcut-style container-outline"
+                  data-container-style="outline"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>Outline</p>
+                </div>
+                <div
+                  class="shortcut-style container-none"
+                  data-container-style="none"
+                >
+                  <div class="shortcut-style-preview glass-card">
+                    <img src="assets/brand/icon.svg" alt="" />
+                  </div>
+                  <p>None</p>
+                </div>
+                </div>
+                <p class="settings-note">
+                  How each shortcut tile is drawn. None leaves the icons
+                  sitting straight on the wallpaper, with a shadow of their own
+                  so a pale favicon does not vanish into a pale background.
+                </p>
+              </div>
+            </div>
+
             <div class="sub-pane" sub-pane="other">
               <div class="item">
                 <span>Show Shortcuts</span>
@@ -652,13 +768,6 @@
                 <span>Vertical Layout</span>
                 <label class="switch">
                   <input type="checkbox" id="shortcut-layout-toggle" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-              <div class="item">
-                <span>Icon Background</span>
-                <label class="switch">
-                  <input type="checkbox" id="shortcut-card-toggle" />
                   <span class="slider"></span>
                 </label>
               </div>
@@ -786,72 +895,11 @@
                  stored value that no longer exists falls back to. -->
             <div class="item">
               <p>Font Family</p>
-              <select id="quote-font-select">
-                <optgroup label="Bundled">
-                  <option value="Archivo, Arial, sans-serif">Archivo</option>
-                  <option value="Orbitron, sans-serif">Orbitron</option>
-                  <option value="BloodVictimZombie, cursive">
-                    Blood Victim Zombie
-                  </option>
-                  <option value="MonsterChiller, cursive">
-                    Monster Chiller
-                  </option>
-                </optgroup>
-                <optgroup label="Sans-serif">
-                  <option value="Arial, Helvetica, sans-serif">Arial</option>
-                  <option value="'Segoe UI', Tahoma, sans-serif">
-                    Segoe UI
-                  </option>
-                  <option value="Calibri, 'Segoe UI', sans-serif">
-                    Calibri
-                  </option>
-                  <option value="Verdana, Geneva, sans-serif">Verdana</option>
-                  <option value="Tahoma, Geneva, sans-serif">Tahoma</option>
-                  <option value="'Trebuchet MS', Helvetica, sans-serif">
-                    Trebuchet MS
-                  </option>
-                  <option value="system-ui, sans-serif">System UI</option>
-                </optgroup>
-                <optgroup label="Serif">
-                  <option value="Georgia, 'Times New Roman', serif">
-                    Georgia
-                  </option>
-                  <option value="'Times New Roman', Times, serif">
-                    Times New Roman
-                  </option>
-                  <option value="Cambria, Georgia, serif">Cambria</option>
-                  <option value="Constantia, Georgia, serif">
-                    Constantia
-                  </option>
-                  <option
-                    value="'Palatino Linotype', 'Book Antiqua', Palatino, serif"
-                  >
-                    Palatino
-                  </option>
-                </optgroup>
-                <optgroup label="Monospace">
-                  <option value="'Courier New', Courier, monospace">
-                    Courier New
-                  </option>
-                  <option value="Consolas, 'Lucida Console', monospace">
-                    Consolas
-                  </option>
-                </optgroup>
-                <optgroup label="Display">
-                  <option value="Impact, Haettenschweiler, sans-serif">
-                    Impact
-                  </option>
-                  <option value="Gabriola, 'Segoe Script', cursive">
-                    Gabriola
-                  </option>
-                  <option value="'Segoe Script', 'Comic Sans MS', cursive">
-                    Segoe Script
-                  </option>
-                  <option value="'Comic Sans MS', cursive">
-                    Comic Sans MS
-                  </option>
-                </optgroup>
-              </select>
+              <select
+                id="quote-font-select"
+                class="font-select"
+                data-font-key="quote-font-family"
+              ></select>
             </div>
             <div class="item">
               <p>Font Size</p>
@@ -1041,6 +1089,105 @@
             item-name="general"
           >
             <div class="item">
+              <span>Palette Text</span>
+              <div class="color-input-group">
+                <input
+                  type="text"
+                  class="color-swatch"
+                  id="page-text-color-picker"
+                  data-palette
+                  data-default="#ffffff"
+                />
+                <input
+                  type="text"
+                  class="hex-input"
+                  id="page-text-hex-input"
+                  placeholder="#FFFFFF"
+                  maxlength="9"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+            <div class="item">
+              <span>Accent Color</span>
+              <div class="color-input-group">
+                <input
+                  type="text"
+                  class="color-swatch"
+                  id="accent-color-picker"
+                  data-palette
+                  data-default="#1abc9c"
+                />
+                <input
+                  type="text"
+                  class="hex-input"
+                  id="accent-hex-input"
+                  placeholder="#1ABC9C"
+                  maxlength="9"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+            <div class="item">
+              <span>Glass Color</span>
+              <div class="color-input-group">
+                <input
+                  type="text"
+                  class="color-swatch"
+                  id="glass-color-picker"
+                  data-palette
+                  data-default="#99988b2e"
+                />
+                <input
+                  type="text"
+                  class="hex-input"
+                  id="glass-hex-input"
+                  placeholder="#99988B"
+                  maxlength="9"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+            <div class="item">
+              <p class="settings-note">
+                Palette text and accent are what every widget uses unless you
+                give it a colour of its own. A widget you have coloured by hand
+                gets a Use palette button under it, to hand it back.
+              </p>
+            </div>
+            <div class="item">
+              <p>Page Font</p>
+              <select
+                id="page-font-select"
+                class="font-select"
+                data-font-key="page-font-family"
+              ></select>
+              <div class="font-actions">
+                <button id="font-add" class="settings-button" type="button">
+                  Add a font file
+                </button>
+                <input
+                  id="font-file"
+                  type="file"
+                  accept=".ttf,.otf,.woff,.woff2"
+                  hidden
+                />
+              </div>
+              <ul id="font-list" class="font-list"></ul>
+              <p class="settings-note">
+                Everything on the page follows this unless it has a font of its
+                own — the quote does. A font you add is kept on this machine: an
+                exported file and a saved setup carry the choice, not the
+                typeface, so the other machine falls back until you add it
+                there too.
+              </p>
+              <span
+                id="font-status"
+                class="settings-status"
+                role="status"
+              ></span>
+            </div>
+            <div class="item">
               <p>Widget Positions</p>
               <button id="arrange-start" class="settings-button" type="button">
                 Arrange on page
@@ -1073,32 +1220,14 @@
               <p class="settings-note">
                 Saves your clock, colours, positions, shortcuts, Google picks
                 and any background video added by link to a file. An uploaded
-                background video is not included.
+                background video or font is not included — only the choice to
+                use it.
               </p>
               <span
                 id="backup-status"
                 class="settings-status"
                 role="status"
               ></span>
-            </div>
-            <div class="item">
-              <span>Glass Color</span>
-              <div class="color-input-group">
-                <input
-                  type="text"
-                  class="color-swatch"
-                  id="glass-color-picker"
-                  data-default="#99988b2e"
-                />
-                <input
-                  type="text"
-                  class="hex-input"
-                  id="glass-hex-input"
-                  placeholder="#99988B"
-                  maxlength="9"
-                  spellcheck="false"
-                />
-              </div>
             </div>
           </div>
 
@@ -1107,6 +1236,7 @@
             class="item-wrapper"
             item-name="preset"
           >
+
             <p>Apply a ready-made setup</p>
             <div class="preset-price-row">
               <p class="preset-price">
@@ -1136,7 +1266,36 @@
               role="status"
             ></span>
 
-            <p class="preset-more">More coming soon.</p>
+            <div class="item">
+              <p>Saved Setups</p>
+              <div class="setup-save-row">
+                <input
+                  id="setup-name-input"
+                  type="text"
+                  class="setup-name-input"
+                  placeholder="Name this arrangement"
+                  maxlength="40"
+                  spellcheck="false"
+                  aria-label="Name for the setup you are about to save"
+                />
+                <button id="setup-save" class="settings-button" type="button">
+                  Save
+                </button>
+              </div>
+              <ul id="setup-list" class="setup-list"></ul>
+              <p class="settings-note">
+                Keeps the whole page — clock, colours, positions, shortcuts,
+                Google picks — under a name you can come back to. Using one asks
+                you to keep it or revert on the next load, the same way a preset
+                does. Setups stay on this machine, and an exported file does not
+                carry them.
+              </p>
+              <span
+                id="setup-status"
+                class="settings-status"
+                role="status"
+              ></span>
+            </div>
           </div>
           </div>
         </div>
@@ -1294,10 +1453,16 @@
     <script src="assets/js/todo.js"></script>
     <script src="assets/js/background-video.js"></script>
     <script src="assets/js/background.js"></script>
+    <!-- Before quote.js: fills every font picker, including the quote's own,
+         and quote.js sets that picker's value as soon as it loads. -->
+    <script src="assets/js/fonts.js"></script>
     <script src="assets/js/quote.js"></script>
     <!-- After settings.js: reads the position controls it registers. -->
     <script src="assets/js/arrange.js"></script>
     <script src="assets/js/backup.js"></script>
+    <!-- After backup.js: a setup is a backup, saved and applied through
+         buildBackup, restoreBackup and startPreview from there. -->
+    <script src="assets/js/setups.js"></script>
     <!-- After settings.js: uses makeActivatable for the button's semantics. -->
     <script src="assets/js/console.js"></script>
   </body>

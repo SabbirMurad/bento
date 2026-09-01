@@ -57,7 +57,7 @@
 #quote-text::before,
 #quote-text::after {
   font-size: 2.4em;
-  color: #1abc9c;
+  color: var(--accent-color, #1abc9c);
   line-height: 0;
   vertical-align: -0.22em;
 }
@@ -105,6 +105,6 @@
 }
 
 #quote-input:focus {
-  border-color: rgba(26, 188, 156, 0.6);
+  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.6);
   background: rgba(255, 255, 255, 0.09);
 }

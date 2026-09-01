@@ -92,7 +92,14 @@ function normalizeHex(val) {
     return /^[0-9a-fA-F]{6}$/.test(val) || /^[0-9a-fA-F]{8}$/.test(val) ? '#' + val.toLowerCase() : null;
 }
 
-let textColorPickers = document.querySelectorAll('#settings-sidebar-overlay .item-wrapper .color-swatch');
+// One widget each. The palette's three swatches carry data-palette and are
+// wired below instead: they drive page-wide variables rather than a single
+// widget's, and the naming this loop does — pane called X drives
+// --X-text-color — does not describe any of them. The glass one was in here
+// before that attribute existed, quietly writing a --general-text-color that
+// nothing has ever read, on top of the block that actually drives the glass.
+let textColorPickers = document.querySelectorAll(
+    '#settings-sidebar-overlay .item-wrapper .color-swatch:not([data-palette])');
 
 for (let colorPicker of textColorPickers) {
     // Whichever pane the picker is in, however deep. This counted two parents
@@ -119,13 +126,41 @@ for (let colorPicker of textColorPickers) {
 
     let textInputTimer;
 
+    // Generated rather than written into all six panes, and only on show once
+    // there is something for it to undo: a widget with no colour of its own is
+    // already following the palette, and a button offering to do what has
+    // already happened is just a question mark.
+    const usePaletteBtn = document.createElement('button');
+    usePaletteBtn.type = 'button';
+    usePaletteBtn.className = 'settings-button use-palette';
+    usePaletteBtn.textContent = 'Use palette';
+    usePaletteBtn.hidden = !savedTextColor;
+    colorPicker.closest('.color-input-group').after(usePaletteBtn);
+
     function applyColor(hex) {
         document.querySelector('body').style.setProperty('--' + itemName + '-text-color', hex);
+        usePaletteBtn.hidden = false;
         clearTimeout(textInputTimer);
         textInputTimer = setTimeout(() => {
             localStorage.setItem(itemName + '-text-color', hex);
         }, 1000);
     }
+
+    usePaletteBtn.addEventListener('click', () => {
+        // The pending write too, or a colour picked a moment ago would land in
+        // storage after this had taken it out and be back on the next load.
+        clearTimeout(textInputTimer);
+        localStorage.removeItem(itemName + '-text-color');
+        document.body.style.removeProperty('--' + itemName + '-text-color');
+        usePaletteBtn.hidden = true;
+
+        // Whatever the widget resolves to now that it is following again, so
+        // the swatch stops advertising a colour nothing on the page is using.
+        const followed = getComputedStyle(document.body)
+            .getPropertyValue('--' + itemName + '-text-color').trim();
+        colorPicker.value = followed || '#ffffff';
+        if (hexInput) hexInput.value = colorPicker.value;
+    });
 
     colorPicker.addEventListener('input', () => {
         if (hexInput) hexInput.value = colorPicker.value;
@@ -156,6 +191,86 @@ for (let colorPicker of textColorPickers) {
         });
     }
 }
+
+// ---------------------------
+// The palette
+// ---------------------------
+// Two colours the whole page falls back to. The glass tint is the third and
+// keeps its own block further down, which predates there being a palette to
+// put it in.
+//
+// Nothing here has to reach the widgets: style.css declares each widget's
+// colour as var(--page-text-color), so setting one property moves everything
+// that has not been given a colour of its own.
+
+// rgba() takes three numbers and cannot be handed a colour, so the accent goes
+// out as a hex and again as bare channels for the translucent tints. An
+// alpha-carrying #rrggbbaa is fine here: the extra byte is past what is read.
+function hexChannels(hex) {
+    const value = hex.replace('#', '');
+    return [0, 2, 4].map(i => parseInt(value.slice(i, i + 2), 16)).join(', ');
+}
+
+const PALETTE_COLORS = [
+    {
+        swatch: 'page-text-color-picker',
+        hex: 'page-text-hex-input',
+        key: 'page-text-color',
+        fallback: '#ffffff',
+        apply: hex => document.body.style.setProperty('--page-text-color', hex),
+    },
+    {
+        swatch: 'accent-color-picker',
+        hex: 'accent-hex-input',
+        key: 'accent-color',
+        fallback: '#1abc9c',
+        apply: hex => {
+            document.body.style.setProperty('--accent-color', hex);
+            document.body.style.setProperty('--accent-rgb', hexChannels(hex));
+        },
+    },
+];
+
+PALETTE_COLORS.forEach(({ swatch: swatchId, hex: hexId, key, fallback, apply }) => {
+    const swatch = document.getElementById(swatchId);
+    if (!swatch) return;
+    const hexInput = document.getElementById(hexId);
+
+    const saved = localStorage.getItem(key) || fallback;
+    apply(saved);
+    swatch.value = saved;
+    if (hexInput) hexInput.value = saved;
+
+    let saveTimer;
+
+    function set(value) {
+        apply(value);
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => localStorage.setItem(key, value), 1000);
+    }
+
+    swatch.addEventListener('input', () => {
+        if (hexInput) hexInput.value = swatch.value;
+        set(swatch.value);
+    });
+
+    if (!hexInput) return;
+
+    hexInput.addEventListener('input', () => {
+        const normalized = normalizeHex(hexInput.value);
+        hexInput.classList.toggle('invalid', !normalized);
+        if (!normalized) return;
+
+        swatch.value = normalized;
+        set(normalized);
+    });
+
+    hexInput.addEventListener('blur', () => {
+        const normalized = normalizeHex(hexInput.value);
+        hexInput.value = normalized || swatch.value;
+        hexInput.classList.remove('invalid');
+    });
+});
 
 // Every position panel is the same six buttons and four inputs; only the
 // widget it drives differs, and that is on the element as content-id. So the
@@ -196,6 +311,76 @@ document.querySelectorAll('#settings-sidebar .item.position').forEach(panel => {
         </div>`).join('');
 });
 
+// ---------------------------
+// Positions are percentages
+// ---------------------------
+// A widget is stored as a percentage of the box it is measured in, not as a
+// pixel offset. sync.js copies these settings to every machine on the account,
+// so a page arranged on a laptop opens on a 27" monitor without anyone asking
+// for it — and a widget left 40px from an edge that has since moved 600px is
+// not where it was put. A percentage survives the trip; a pixel does not.
+//
+// The element gets the percentage in its inline style, rather than a pixel
+// figure worked out from it here, so the browser re-resolves it while the
+// window is being resized instead of waiting for the next load.
+//
+// The number boxes stay in pixels. That is the unit anyone nudging a widget by
+// hand is thinking in, and it is what the drag hands over — percentages are the
+// storage form, not the interface.
+
+// The box a percentage resolves against: the padding box of the nearest
+// positioned ancestor, which is what the browser measures the value we write
+// against. That is #foreground for most widgets and <body> for the three that
+// sit outside it, and both are exactly viewport-sized — so this agrees with
+// arrange.js's window.inner* arithmetic today, and asking the element is what
+// keeps it agreeing if either of those ever stops being true. A widget that is
+// switched off has no offsetParent to ask, hence the fallback.
+function positionBasis(el) {
+    const box = el.offsetParent;
+    return {
+        width: box ? box.clientWidth : window.innerWidth,
+        height: box ? box.clientHeight : window.innerHeight,
+    };
+}
+
+// Three decimals is a tenth of a pixel across a 4K screen — past the point
+// anyone can see, and short enough to keep float noise out of the snapshot
+// that sync.js pushes.
+function toPercent(px, basis) {
+    if (!basis) return '0%';
+    return `${Math.round((px / basis) * 100000) / 1000}%`;
+}
+
+function fromPercent(value, basis) {
+    return (parseFloat(value) / 100) * basis;
+}
+
+// Converts a position saved before any of this existed. Everything written by
+// an earlier version is in pixels, and so is every bundled preset and every
+// backup file exported until now — so this runs when a position is read rather
+// than as a one-off sweep at startup, which would catch the first and miss the
+// other two. Recognising the old form is just the unit: a pixel value cannot
+// have got a % on the end by itself.
+//
+// The pixels are read against the window they are found in. Nothing recorded
+// the screen they were set on, so this takes the one in front of you for it —
+// right on the machine that arranged them, which is where an upgrade converts
+// them, and the closest thing to right anywhere else.
+function convertStoredPixels(pos, basis) {
+    let converted = false;
+
+    ['left', 'right', 'top', 'bottom'].forEach(side => {
+        const value = pos[side];
+        if (!value || value === 'unset' || value.endsWith('%')) return;
+
+        const axis = side === 'left' || side === 'right' ? basis.width : basis.height;
+        pos[side] = toPercent(parseFloat(value) || 0, axis);
+        converted = true;
+    });
+
+    return converted;
+}
+
 // contentId -> { element, place() }. arrange.js drags a widget around the page
 // and calls place() so these controls and localStorage end up agreeing with
 // wherever it was dropped.
@@ -234,6 +419,13 @@ document.querySelectorAll('#settings-sidebar .item.position').forEach(positionCo
             pos.vertical = pos.top !== 'unset' && pos.top !== '' ? 'top' : 'bottom';
         }
 
+        // Pixel copies of the two number boxes. Nothing here reads them any
+        // more — loadPosition works the boxes out from the percentages above.
+        // They are still written because an install still on the pixel version
+        // reads them, and sync means both versions can be live on one account
+        // at once: that install takes the percentage for the inline style,
+        // which CSS resolves perfectly well, and these for its number boxes.
+        // Droppable once no one is running a version that predates this.
         pos.leftVal = leftTextInput.value;
         pos.rightVal = rightTextInput.value;
         pos.topVal = topTextInput.value;
@@ -278,6 +470,21 @@ document.querySelectorAll('#settings-sidebar .item.position').forEach(positionCo
 
         let pos = JSON.parse(saved);
 
+        const basis = positionBasis(actualContentWrapper);
+
+        if (convertStoredPixels(pos, basis)) {
+            // Written straight back, so the converted form is what syncs to the
+            // other machines and what the next export carries. Left unwritten,
+            // the pixels would sit there being re-read against whatever window
+            // happened to be open — which is the whole problem, one load later.
+            localStorage.setItem(contentId + '-position', JSON.stringify(pos));
+        }
+
+        // What the number boxes show: the stored percentage, in the pixels it
+        // comes to on this screen. Worked out rather than read back, because a
+        // pixel figure saved on one screen is the wrong number on the next.
+        const shownPx = (value, axis) => String(Math.round(fromPercent(value || '0', axis)));
+
         if (pos.horizontal === 'horizontal-center') {
             actualContentWrapper.style.left = 'unset';
             actualContentWrapper.style.right = 'unset';
@@ -288,14 +495,14 @@ document.querySelectorAll('#settings-sidebar .item.position').forEach(positionCo
             actualContentWrapper.classList.remove('horizontal-center');
             actualContentWrapper.style.right = 'unset';
             actualContentWrapper.style.left = pos.left || '0';
-            leftTextInput.value = pos.leftVal || '';
+            leftTextInput.value = shownPx(pos.left, basis.width);
             leftTextInput.removeAttribute('disabled');
             rightTextInput.setAttribute('disabled', true);
         } else if (pos.horizontal === 'right') {
             actualContentWrapper.classList.remove('horizontal-center');
             actualContentWrapper.style.left = 'unset';
             actualContentWrapper.style.right = pos.right || '0';
-            rightTextInput.value = pos.rightVal || '';
+            rightTextInput.value = shownPx(pos.right, basis.width);
             rightTextInput.removeAttribute('disabled');
             leftTextInput.setAttribute('disabled', true);
         }
@@ -310,14 +517,14 @@ document.querySelectorAll('#settings-sidebar .item.position').forEach(positionCo
             actualContentWrapper.classList.remove('vertical-center');
             actualContentWrapper.style.bottom = 'unset';
             actualContentWrapper.style.top = pos.top || '0';
-            topTextInput.value = pos.topVal || '';
+            topTextInput.value = shownPx(pos.top, basis.height);
             topTextInput.removeAttribute('disabled');
             bottomTextInput.setAttribute('disabled', true);
         } else if (pos.vertical === 'bottom') {
             actualContentWrapper.classList.remove('vertical-center');
             actualContentWrapper.style.top = 'unset';
             actualContentWrapper.style.bottom = pos.bottom || '0';
-            bottomTextInput.value = pos.bottomVal || '';
+            bottomTextInput.value = shownPx(pos.bottom, basis.height);
             bottomTextInput.removeAttribute('disabled');
             topTextInput.setAttribute('disabled', true);
         }
@@ -336,7 +543,10 @@ document.querySelectorAll('#settings-sidebar .item.position').forEach(positionCo
             clearTimeout(inputDelayTimer);
 
             inputDelayTimer = setTimeout(() => {
-                actualContentWrapper.style.setProperty(side, val + 'px');
+                const basis = positionBasis(actualContentWrapper);
+                const axis = side === 'left' || side === 'right' ? basis.width : basis.height;
+
+                actualContentWrapper.style.setProperty(side, toPercent(parseFloat(val) || 0, axis));
                 savePosition();
             }, 500);
         });
@@ -369,10 +579,15 @@ document.querySelectorAll('#settings-sidebar .item.position').forEach(positionCo
         }
 
         const opposite = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' }[value];
+        // Pixels in — from an align button or the end of a drag — and a
+        // percentage out. Typing in a number box is the one route that does not
+        // come through here, and it converts the same way on its own.
+        const basis = positionBasis(actualContentWrapper);
         const offset = Math.round(px);
 
         actualContentWrapper.classList.remove(centre);
-        actualContentWrapper.style[value] = offset + 'px';
+        actualContentWrapper.style[value] = toPercent(
+            offset, horizontal ? basis.width : basis.height);
         actualContentWrapper.style[opposite] = 'unset';
 
         nearInput.value = offset;
@@ -716,21 +931,51 @@ shortcutLayoutToggle.addEventListener('change', () => {
     localStorage.setItem('shortcuts-layout', vertical ? 'vertical' : 'horizontal');
 });
 
-// The glass card behind each icon. On is what ships, so — as with the layout
-// above — the saved value is only ever read to find out that it was switched
-// off. The class goes on the wrapper, which survives the rewrites loadShortcuts
-// does to its children; see the note in shortcuts.css.
-const shortcutCardToggle = document.getElementById('shortcut-card-toggle');
+// The shape of the card behind each icon — six of them where there used to be
+// one Icon Background switch. The class goes on the wrapper, which survives the
+// rewrites loadShortcuts does to its children; see the note in shortcuts.css.
+const SHORTCUT_CONTAINER_STYLES = [
+    'glass', 'rounded', 'circle', 'square',
+    'diamond', 'hexagon', 'leaf', 'blob', 'notch',
+    'outline', 'none',
+];
+const SHORTCUT_CONTAINER_KEY = 'shortcuts-container-style';
 
-const shortcutCards = localStorage.getItem('shortcuts-icon-card') !== 'off';
-shortcutsLayoutWrapper.classList.toggle('no-card', !shortcutCards);
-shortcutCardToggle.checked = shortcutCards;
+const shortcutStyleOptions = document.querySelectorAll('#shortcut-settings-wrapper .shortcut-style');
 
-shortcutCardToggle.addEventListener('change', () => {
-    const on = shortcutCardToggle.checked;
-    shortcutsLayoutWrapper.classList.toggle('no-card', !on);
-    localStorage.setItem('shortcuts-icon-card', on ? 'on' : 'off');
+// What the old switch meant, for anyone upgrading: off was the bare icons, on
+// was the glass tile. Read only when the new key has nothing to say, and the
+// old key is left where it is rather than retired here — sync.js sweeps
+// RETIRED_KEYS before this file ever runs, so retiring it would take it away
+// before this could read it. It can go in a version where nobody is coming
+// from one that wrote it.
+function savedShortcutContainer() {
+    const saved = localStorage.getItem(SHORTCUT_CONTAINER_KEY);
+    if (SHORTCUT_CONTAINER_STYLES.includes(saved)) return saved;
+
+    return localStorage.getItem('shortcuts-icon-card') === 'off' ? 'none' : 'glass';
+}
+
+function applyShortcutContainer(style) {
+    SHORTCUT_CONTAINER_STYLES.forEach(name =>
+        shortcutsLayoutWrapper.classList.toggle('container-' + name, name === style));
+
+    shortcutStyleOptions.forEach(option => {
+        const chosen = option.dataset.containerStyle === style;
+        option.classList.toggle('selected', chosen);
+        option.setAttribute('aria-pressed', String(chosen));
+    });
+}
+
+shortcutStyleOptions.forEach(option => {
+    makeActivatable(option, 'button', option.querySelector('p').textContent);
+    option.addEventListener('click', () => {
+        applyShortcutContainer(option.dataset.containerStyle);
+        localStorage.setItem(SHORTCUT_CONTAINER_KEY, option.dataset.containerStyle);
+    });
 });
+
+applyShortcutContainer(savedShortcutContainer());
 
 // Colour is what ships, so unlike the two above this one is read the other way
 // round — the saved value has to say 'on' for anything to change.

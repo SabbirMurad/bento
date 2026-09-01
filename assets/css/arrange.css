@@ -42,7 +42,7 @@ body.arranging #arrange-bar {
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: #10231f;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
   opacity: 0;
   transition: opacity 0.2s ease;
 }
@@ -59,7 +59,7 @@ body.arranging #arrange-bar {
   font-size: 13px;
   font-weight: 600;
   color: #10231f;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
   cursor: pointer;
   transition: filter 0.2s ease;
 }
@@ -73,7 +73,7 @@ body.arranging #arrange-bar {
 #arrange-guide-y {
   position: fixed;
   z-index: 999;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.12s ease;
@@ -112,7 +112,7 @@ body.arranging #arrange-bar {
 
 .arrange-align-guide {
   position: fixed;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
 }
 
 .arrange-align-guide.v {
@@ -139,7 +139,7 @@ body.arranging .arrange-target * {
 }
 
 body.arranging .arrange-target:hover {
-  outline-color: #1abc9c;
+  outline-color: var(--accent-color, #1abc9c);
 }
 
 /* Dragging writes left/top on every pointermove. A widget whose own CSS
@@ -151,7 +151,7 @@ body.arranging .arrange-target:hover {
    !important. */
 body.arranging .arrange-target.arrange-dragging {
   cursor: grabbing;
-  outline-color: #1abc9c;
+  outline-color: var(--accent-color, #1abc9c);
   outline-style: solid;
   transition: none !important;
 }
@@ -171,7 +171,7 @@ body.arranging .arrange-target.arrange-dragging {
   height: 10px;
   margin-top: -5px;
   border-radius: 50%;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
   box-shadow: 0 0 0 1.5px rgba(16, 35, 31, 0.55);
   cursor: ew-resize;
   z-index: 1;
@@ -197,7 +197,7 @@ body.arranging #search-wrapper #search-resize-handle {
 /* Same reasoning as arrange-dragging above: the width transition would leave
    the grip trailing behind the pointer for a third of a second. */
 body.arranging .arrange-target.arrange-resizing {
-  outline-color: #1abc9c;
+  outline-color: var(--accent-color, #1abc9c);
   outline-style: solid;
   transition: none !important;
 }
@@ -215,7 +215,7 @@ body.arranging .arrange-target.arrange-resizing {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
   box-shadow: 0 0 0 1.5px rgba(16, 35, 31, 0.55);
   z-index: 1;
 }
@@ -267,7 +267,7 @@ body.arranging #clock-position-wrapper .clock-resize-handle {
   height: 10px;
   margin-top: -5px;
   border-radius: 50%;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
   box-shadow: 0 0 0 1.5px rgba(16, 35, 31, 0.55);
   cursor: ew-resize;
   z-index: 1;

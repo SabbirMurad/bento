@@ -102,7 +102,7 @@ body.console-open #foreground {
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: #1abc9c;
+  color: var(--accent-color, #1abc9c);
 }
 
 .console-header span {
@@ -152,7 +152,7 @@ body.console-open #foreground {
   color: #ffffff;
   margin: 16px 0 6px;
   padding: 4px 8px;
-  background: rgba(26, 188, 156, 0.05);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.05);
 }
 
 #console-output .console-line.command:first-child {
@@ -166,7 +166,7 @@ body.console-open #foreground {
 /* Group headings in help. Full teal against the launch line's 0.85, so the
    two teal roles do not read as the same thing. */
 #console-output .console-line.heading {
-  color: #1abc9c;
+  color: var(--accent-color, #1abc9c);
   font-weight: 600;
 }
 
@@ -177,7 +177,7 @@ body.console-open #foreground {
 /* The console reporting on itself rather than answering — same teal as the
    prompt, so it reads as the panel talking, not as command output. */
 #console-output .console-line.launch {
-  color: rgba(26, 188, 156, 0.85);
+  color: rgba(var(--accent-rgb, 26, 188, 156), 0.85);
 }
 
 /* Links keep their line's colour and are marked by the underline instead.
@@ -194,8 +194,8 @@ body.console-open #foreground {
 
 #console-output .console-line a:hover,
 #console-output .console-line a:focus-visible {
-  color: #1abc9c;
-  text-decoration-color: #1abc9c;
+  color: var(--accent-color, #1abc9c);
+  text-decoration-color: var(--accent-color, #1abc9c);
 }
 
 .console-input-row {
@@ -214,12 +214,12 @@ body.console-open #foreground {
 /* The input has no focus ring of its own, and on a screen with nothing else
    on it the caret alone is a thin thing to have to find. */
 .console-input-row:focus-within {
-  border-color: rgba(26, 188, 156, 0.6);
+  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.6);
   background: rgba(255, 255, 255, 0.09);
 }
 
 .console-input-row .prompt {
-  color: #1abc9c;
+  color: var(--accent-color, #1abc9c);
   user-select: none;
 }
 
@@ -231,7 +231,7 @@ body.console-open #foreground {
   outline: none;
   padding: 0;
   color: white;
-  caret-color: #1abc9c;
+  caret-color: var(--accent-color, #1abc9c);
   font-family: inherit;
   font-size: inherit;
   line-height: inherit;

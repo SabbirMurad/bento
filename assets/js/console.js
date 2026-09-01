@@ -370,6 +370,15 @@ const CONSOLE_GROUP_ORDER = [
     'The console',
 ];
 
+// Saved setups are addressed by name in here rather than by the number a list
+// gives them: unlike a todo, a setup has a name you chose precisely so you
+// would not have to look up which row it is on.
+async function requireSetup(name) {
+    const setup = await findSetupByName(name);
+    if (!setup) throw new Error(`No setup called "${name}". Run setup list.`);
+    return setup;
+}
+
 const CONSOLE_COMMANDS = {
     help: {
         summary: 'List the commands you can run',
@@ -646,6 +655,55 @@ const CONSOLE_COMMANDS = {
             }
 
             throw new Error(`todo: "${sub}" is not one of list, add, done, rm, pri, clear.`);
+        },
+    },
+
+    setup: {
+        summary: 'Saved setups — list | save <name> | use <name> | rm <name>',
+        group: 'This page',
+        // Subcommands only. The names themselves come from IndexedDB, and a
+        // completion that has to wait is worse than none — same reasoning as
+        // the note above completionFor.
+        complete: ['list', 'save', 'use', 'rm'],
+        async run(args) {
+            const [sub, ...rest] = args;
+            const name = rest.join(' ').trim();
+
+            if (!sub || sub === 'list') {
+                const setups = await readSetups();
+                if (!setups.length) return 'Nothing saved yet. Try: setup save Work';
+
+                const width = Math.max(...setups.map(setup => setup.name.length)) + 2;
+                return setups.map(setup =>
+                    `  ${setup.name.padEnd(width)}saved ${formatSetupDate(setup.savedAt)}`);
+            }
+
+            if (sub === 'save') {
+                if (!name) throw new Error('setup save needs a name, e.g. setup save Work');
+                const saved = await saveSetup(name);
+                await renderSetups();
+                return `Saved this page as ${saved}.`;
+            }
+
+            if (sub === 'use') {
+                if (!name) throw new Error('setup use needs a name. Run setup list.');
+                const setup = await requireSetup(name);
+
+                if (!await useSetup(setup.id)) throw new Error('Another setup is still being applied.');
+                setTimeout(() => location.reload(), 400);
+                return `Previewing ${setup.name}. Reloading…`;
+            }
+
+            if (sub === 'rm') {
+                if (!name) throw new Error('setup rm needs a name. Run setup list.');
+                const setup = await requireSetup(name);
+
+                await deleteSetup(setup.id);
+                await renderSetups();
+                return `Deleted ${setup.name}.`;
+            }
+
+            throw new Error(`setup: "${sub}" is not one of list, save, use, rm.`);
         },
     },
 

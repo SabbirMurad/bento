@@ -101,7 +101,7 @@
 	height: 0.75rem;
 	width: 0.75rem;
 	background-color: var(--main-text-color);
-	border: 2px solid #1abc9c;
+	border: 2px solid var(--accent-color, #1abc9c);
 	position: absolute;
 	border-radius: 50%;
 	z-index: 1000;
@@ -153,7 +153,7 @@
 	content: "";
 	height: 60%;
 	width: 2px;
-	background-color: #1abc9c;
+	background-color: var(--accent-color, #1abc9c);
 	border-radius: 2px;
 }
 
@@ -797,7 +797,7 @@
 #arc-clock-wrapper text {
   fill: var(--clock-text-color);
   text-anchor: middle;
-  font-family: Archivo, Arial, sans-serif;
+  font-family: var(--page-font-family, Archivo, Arial, sans-serif);
 }
 
 #arc-clock-wrapper .arc-time {

@@ -22,6 +22,190 @@
   gap: 10px;
 }
 
+/* The three palette colours read as one group, so their swatches line up
+   instead of each starting wherever its own label happens to end — "Accent
+   Color" is eight pixels wider than "Glass Color", which was enough to see.
+   Pushed to the right edge rather than given a fixed label column, because the
+   page font is the user's to change now and any width picked here would be
+   wrong under a wider face. */
+#settings-sidebar #general-settings-wrapper .item:has(.color-swatch) {
+  /* The wrapper is align-items: flex-start, so an item is only as wide as its
+     own contents and there is no free space for the margin below to push into.
+     Stretching these three to the pane is what gives it something to work
+     with. */
+  align-self: stretch;
+}
+
+#settings-sidebar #general-settings-wrapper .item:has(.color-swatch) .color-input-group {
+  margin-left: auto;
+}
+
+/* Sits under the widget's own swatch, and is hidden until that widget has a
+   colour of its own to give back. Right-aligned so it reads as an action on
+   the row above rather than a second setting. */
+#settings-sidebar .use-palette {
+  display: block;
+  margin: 8px 0 0 auto;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* Fonts of your own. */
+#settings-sidebar .font-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+#settings-sidebar .font-list {
+  align-self: stretch;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#settings-sidebar .font-empty {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+#settings-sidebar .font-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Set in the face it names, so the list is its own specimen sheet. The name
+   comes off a file name and can be long, hence the ellipsis. */
+#settings-sidebar .font-row-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: #fff;
+}
+
+#settings-sidebar .font-row-size {
+  flex: none;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+#settings-sidebar .font-row-remove {
+  flex: none;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+/* Saved setups. Each row is two lines on purpose: a name and four controls do
+   not fit across a sidebar this narrow without squeezing the name down to
+   something nobody can read. */
+#settings-sidebar .setup-save-row {
+  /* The pane is align-items: flex-start, so anything in here is only as wide
+     as its own contents unless it says otherwise — which left the name field
+     and the rows below as narrow cards beside a full-width preset grid. */
+  align-self: stretch;
+  display: flex;
+  gap: 10px;
+}
+
+#settings-sidebar .setup-name-input,
+#settings-sidebar .setup-rename {
+  flex: 1;
+  /* Without this a flex item refuses to shrink below the width of its own
+     placeholder, and the Save button gets pushed out of the panel. */
+  min-width: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+#settings-sidebar .setup-name-input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+#settings-sidebar .setup-list {
+  align-self: stretch;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#settings-sidebar .setup-empty {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+#settings-sidebar .setup-row {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+#settings-sidebar .setup-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#settings-sidebar .setup-name {
+  /* Names run to forty characters and the row is not that wide. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+}
+
+#settings-sidebar .setup-saved {
+  flex: none;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* The rename field stands in for the name in place, so it keeps the date on
+   the same line instead of shunting it down a row mid-edit. */
+#settings-sidebar .setup-rename {
+  padding: 4px 8px;
+}
+
+#settings-sidebar .setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+#settings-sidebar .setup-action {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* Only while the next click is the one that actually deletes. */
+#settings-sidebar .setup-action.armed {
+  color: #ff6b6b;
+  border-color: rgba(255, 107, 107, 0.5);
+  background: rgba(255, 107, 107, 0.12);
+}
+
 #settings-sidebar .settings-note {
   margin: 8px 0 0;
   font-size: 12px;
@@ -44,7 +228,7 @@
    colour already marks it as a link, and a permanent rule under a URL this
    long reads as clutter. */
 #settings-sidebar .settings-note a {
-  color: rgba(26, 188, 156, 0.9);
+  color: rgba(var(--accent-rgb, 26, 188, 156), 0.9);
   text-decoration: none;
 }
 
@@ -58,7 +242,7 @@
   margin-top: 6px;
   font-size: 12px;
   min-height: 1em;
-  color: #1abc9c;
+  color: var(--accent-color, #1abc9c);
 }
 
 #settings-sidebar .settings-status.error {
@@ -74,7 +258,7 @@
 #settings-sidebar input:focus-visible,
 #settings-sidebar select:focus-visible,
 #settings-btn:focus-visible {
-  outline: 2px solid #1abc9c;
+  outline: 2px solid var(--accent-color, #1abc9c);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -251,8 +435,8 @@
 }
 
 #settings-sidebar .tabs > li.active {
-  background: rgba(26, 188, 156, 0.14);
-  color: #1abc9c;
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.14);
+  color: var(--accent-color, #1abc9c);
   font-weight: 600;
 }
 
@@ -283,11 +467,11 @@
   width: 3px;
   height: 18px;
   border-radius: 0 3px 3px 0;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
 }
 
 #settings-sidebar .tabs > li:focus-visible {
-  outline: 2px solid rgba(26, 188, 156, 0.65);
+  outline: 2px solid rgba(var(--accent-rgb, 26, 188, 156), 0.65);
   outline-offset: -2px;
 }
 
@@ -437,7 +621,7 @@
 }
 
 .align-btn-group .icon.active {
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
 }
 
 .align-btn-group .icon img {
@@ -467,8 +651,8 @@
 }
 
 .pos-input-field:has(input:not([disabled])) {
-  background: rgba(26, 188, 156, 0.1);
-  border-color: rgba(26, 188, 156, 0.45);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.1);
+  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.45);
 }
 
 .pos-input-field label {
@@ -481,7 +665,7 @@
 }
 
 .pos-input-field:has(input:not([disabled])) label {
-  color: #1abc9c;
+  color: var(--accent-color, #1abc9c);
 }
 
 .pos-input-field input[type="number"] {
@@ -545,8 +729,8 @@
 }
 
 .hex-input:focus {
-  border-color: rgba(26, 188, 156, 0.5);
-  background: rgba(26, 188, 156, 0.08);
+  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.5);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.08);
 }
 
 /* Otherwise the generic #settings-sidebar input:focus-visible rule above —
@@ -598,7 +782,7 @@
 }
 
 #settings-sidebar .preset-gallery .item:hover .thumbnail {
-  border-color: rgba(26, 188, 156, 0.5);
+  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.5);
 }
 
 #settings-sidebar .preset-gallery .item p {
@@ -656,7 +840,7 @@
   font-size: 14px;
   font-weight: 600;
   color: #ffffff;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
   cursor: pointer;
   transition: filter 0.2s ease;
 }
@@ -675,11 +859,43 @@
   stroke-linejoin: round;
 }
 
-#settings-sidebar .preset-more {
-  margin: 12px 0 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: #ffffff;
+/* The seventh tile in a grid of six. Same footprint as a real preset so the
+   row keeps its rhythm, and dashed and unlit so it never reads as one you can
+   click — the whole point is that there is nothing there yet. */
+#settings-sidebar .preset-soon {
+  width: 174px;
+}
+
+#settings-sidebar .preset-soon .preset-soon-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 104px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+#settings-sidebar .preset-soon svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Matches the label under a real tile, a shade quieter: it names an absence,
+   not a thing. */
+#settings-sidebar .preset-soon p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.45);
+  text-align: start;
 }
 
 /* Asks whether to keep a preset once it has already been applied and the
@@ -776,13 +992,13 @@ body.previewing-preset #preset-confirm-bar {
 }
 
 #settings-sidebar .sub-tabs > li.active {
-  background: rgba(26, 188, 156, 0.14);
-  color: #1abc9c;
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.14);
+  color: var(--accent-color, #1abc9c);
   font-weight: 600;
 }
 
 #settings-sidebar .sub-tabs > li:focus-visible {
-  outline: 2px solid rgba(26, 188, 156, 0.65);
+  outline: 2px solid rgba(var(--accent-rgb, 26, 188, 156), 0.65);
   outline-offset: -2px;
 }
 
@@ -811,7 +1027,7 @@ body.previewing-preset #preset-confirm-bar {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  background-color: #1abc9c;
+  background-color: var(--accent-color, #1abc9c);
   margin: 12px 0;
 }
 
@@ -1016,7 +1232,7 @@ body.previewing-preset #preset-confirm-bar {
   margin: 0;
 
   &:active::-webkit-slider-thumb {
-    background: #1abc9c;
+    background: var(--accent-color, #1abc9c);
   }
 
   &::-moz-range-thumb {
@@ -1024,17 +1240,17 @@ body.previewing-preset #preset-confirm-bar {
     height: 20px;
     border: 0;
     border-radius: 50%;
-    background: #1abc9c;
+    background: var(--accent-color, #1abc9c);
     cursor: pointer;
     transition: background 0.15s ease-in-out;
 
     &:hover {
-      background: #1abc9c;
+      background: var(--accent-color, #1abc9c);
     }
   }
 
   &:active::-moz-range-thumb {
-    background: #1abc9c;
+    background: var(--accent-color, #1abc9c);
   }
 
   /* Focus state */
@@ -1042,7 +1258,7 @@ body.previewing-preset #preset-confirm-bar {
     &::-webkit-slider-thumb {
       box-shadow:
         0 0 0 3px #ffffff,
-        0 0 0 6px #1abc9c;
+        0 0 0 6px var(--accent-color, #1abc9c);
     }
   }
 }
@@ -1053,13 +1269,13 @@ body.previewing-preset #preset-confirm-bar {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
   cursor: pointer;
   transition: background 0.15s ease-in-out;
 }
 
 .range-slider__range::-webkit-slider-thumb:hover {
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
 }
 
 /* Range Label */
@@ -1071,7 +1287,7 @@ body.previewing-preset #preset-confirm-bar {
   line-height: 20px;
   text-align: center;
   border-radius: 3px;
-  background: #1abc9c;
+  background: var(--accent-color, #1abc9c);
   padding: 5px 10px;
   margin-left: 8px;
 
@@ -1082,7 +1298,7 @@ body.previewing-preset #preset-confirm-bar {
     width: 0;
     height: 0;
     border-top: 7px solid transparent;
-    border-right: 7px solid #1abc9c;
+    border-right: 7px solid var(--accent-color, #1abc9c);
     border-bottom: 7px solid transparent;
     content: "";
   }
@@ -1120,12 +1336,81 @@ input::-moz-focus-outer {
 
 #settings-sidebar #bg-blend-mode:focus {
   outline: none;
-  border-color: #1abc9c;
+  border-color: var(--accent-color, #1abc9c);
 }
 
 #settings-sidebar #bg-blend-mode option {
   background: #1a1a1a;
   color: white;
+}
+
+/* The container-style picker. Each option previews itself: the tile is the
+   same 40px box the page draws, wearing the same class, so what is on offer is
+   shown rather than named. */
+#settings-sidebar .shortcut-style-wrapper {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+#settings-sidebar .shortcut-style {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 72px;
+  padding: 10px 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+#settings-sidebar .shortcut-style:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+#settings-sidebar .shortcut-style.selected {
+  opacity: 1;
+  border-color: var(--accent-color, #1abc9c);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.08);
+}
+
+#settings-sidebar .shortcut-style:focus-visible {
+  outline: 2px solid var(--accent-color, #1abc9c);
+  outline-offset: 2px;
+}
+
+/* The same box the page draws, so the preview is the thing itself rather than
+   a picture of it. .glass-card brings 30px of padding with it, which is right
+   for a panel and wrong for a 40px tile.
+
+   No border-radius here on purpose. This selector carries an id, so a radius
+   set here would outrank every .shortcut-style.container-* rule in
+   shortcuts.css and flatten all six previews to one shape — which is exactly
+   what it did. The shape belongs to the style, so it is set there. */
+#settings-sidebar .shortcut-style .shortcut-style-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: content-box;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+#settings-sidebar .shortcut-style .shortcut-style-preview img {
+  width: 24px;
+  height: 24px;
+}
+
+#settings-sidebar .shortcut-style p {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
 }
 
 #settings-sidebar .clock-style-wrapper {
@@ -1157,8 +1442,8 @@ input::-moz-focus-outer {
 
 #settings-sidebar .clock-style-wrapper img.selected {
   opacity: 1;
-  border-color: #1abc9c;
-  background: rgba(26, 188, 156, 0.08);
+  border-color: var(--accent-color, #1abc9c);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.08);
 }
 
 /* Google items checklist */
@@ -1205,7 +1490,7 @@ input::-moz-focus-outer {
 }
 
 #settings-sidebar .google-item-row.dragging {
-  border-color: #1abc9c;
+  border-color: var(--accent-color, #1abc9c);
   opacity: 0.5;
   cursor: grabbing;
 }
@@ -1213,16 +1498,16 @@ input::-moz-focus-outer {
 /* On: shown in the overview. Off: still in the list to turn back on, just
    read as unselected — a dim border and dim text rather than removed. */
 #settings-sidebar .google-item-row.on {
-  border-color: #1abc9c;
+  border-color: var(--accent-color, #1abc9c);
 }
 
 #settings-sidebar .google-item-row.on span {
-  color: #1abc9c;
+  color: var(--accent-color, #1abc9c);
 }
 
 #settings-sidebar .google-item-row:focus-visible {
   outline: none;
-  border-color: #1abc9c;
+  border-color: var(--accent-color, #1abc9c);
 }
 
 #settings-sidebar .google-item-row .handle {
@@ -1281,8 +1566,8 @@ input::-moz-focus-outer {
 }
 
 #settings-sidebar .new-wrapper input:focus {
-  border-color: rgba(26, 188, 156, 0.5);
-  background: rgba(26, 188, 156, 0.08);
+  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.5);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.08);
 }
 
 #settings-sidebar .new-wrapper input::placeholder {
@@ -1339,7 +1624,7 @@ input::-moz-focus-outer {
 }
 
 #settings-sidebar .shortcuts-wrapper .shortcut-row.dragging .item {
-  border-color: #1abc9c;
+  border-color: var(--accent-color, #1abc9c);
   opacity: 0.5;
   cursor: grabbing;
 }
@@ -1456,8 +1741,8 @@ input::-moz-focus-outer {
 /* The teal the rest of the page uses for "this is on" — the accent on the
    google checkboxes, the console prompt, the focused hex input. */
 .switch input:checked + .slider {
-  background: #1abc9c;
-  border-color: #1abc9c;
+  background: var(--accent-color, #1abc9c);
+  border-color: var(--accent-color, #1abc9c);
 }
 
 .switch input:checked + .slider::before {
@@ -1467,7 +1752,7 @@ input::-moz-focus-outer {
 }
 
 .switch input:focus-visible + .slider {
-  box-shadow: 0 0 0 3px rgba(26, 188, 156, 0.35);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb, 26, 188, 156), 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {

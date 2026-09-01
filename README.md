@@ -30,7 +30,10 @@ Anything touching those has to be checked in the real extension.
 | Shortcuts | Add/remove, drag to reorder, row or column, spacing, colour, position |
 | Search | Show/hide, position, history suggestions |
 | Google | Fifty services to pick from, drag to reorder, colour, position |
-| General | Glass tint, arrange widgets on the page |
+| Palette | One text colour, accent and glass tint every widget falls back to |
+| Fonts | A page-wide typeface, or one you add from a file |
+| General | Arrange widgets on the page |
+| Setups | Save the whole page under a name, switch between them, rename, delete |
 
 ## Layout
 
@@ -70,6 +73,14 @@ they cannot be read off the element, because an absolutely positioned box
 resolves `left` and `top` to pixels even when the stylesheet only set `right`
 and `bottom`.
 
+**Positions are stored as percentages.** The number boxes and the drag both
+work in pixels, but `setAxis` converts on the way into the inline style and
+`localStorage`, so a layout arranged on one screen still means the same thing
+on a bigger one — which matters because `sync.js` copies it to every machine on
+the account. A position saved by an older version is in pixels; `loadPosition`
+converts it against the current window the first time it reads it and writes
+the result back.
+
 **Widget visibility is declarative too.** Put
 `data-widget-toggle="<element id>"` on a checkbox and it gets a working
 show/hide, stored under `widget-visible:<id>`.
@@ -88,6 +99,16 @@ node tools/make-package.js         # dist/<name>-<version>.zip
 The thumbnails and icons are generated rather than drawn because they are not
 meant to be hand-edited — the word clock preview alone is 110 SVG elements,
 and the PNG icons are rasterised in Node so there is no dependency to install.
+
+## Tests
+
+Two things the browser is a poor place to check, so they run in Node instead.
+Both print `all passed` and exit non-zero on a failure.
+
+```
+node tools/test-sync.js            # sync.js against a stubbed chrome.storage
+node tools/test-positions.js       # the pixels-to-percentage position conversion
+```
 
 ## Building for the Chrome Web Store
 

@@ -229,7 +229,7 @@
 }
 
 .todo-check:hover {
-  border-color: #1abc9c;
+  border-color: var(--accent-color, #1abc9c);
 }
 
 .todo-check svg {
@@ -238,8 +238,8 @@
 }
 
 .todo-item.done .todo-check {
-  background: #1abc9c;
-  border-color: #1abc9c;
+  background: var(--accent-color, #1abc9c);
+  border-color: var(--accent-color, #1abc9c);
   color: #ffffff;
 }
 
@@ -308,7 +308,7 @@
 }
 
 .todo-item.priority-low {
-  --todo-priority-color: #1abc9c;
+  --todo-priority-color: var(--accent-color, #1abc9c);
 }
 
 .todo-remove {

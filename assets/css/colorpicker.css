@@ -54,7 +54,7 @@
    this rule's border-colour. */
 #settings-sidebar .color-swatch:focus-visible {
   outline: none;
-  border-color: #1abc9c;
+  border-color: var(--accent-color, #1abc9c);
 }
 
 /* ---------------------------
