@@ -289,17 +289,6 @@
         <img src="assets/icon/setting.svg" alt="settings" />
       </div>
 
-      <!-- Bookmark Sidebar Overlay (Compact View) -->
-      <div
-        id="bookmark-sidebar-overlay"
-        class="bookmark-sidebar-overlay hidden"
-      >
-        <div id="bookmark-sidebar" class="sidebar glass-card">
-          <h1>Bookmarks</h1>
-          <div class="bookmark-sidebar-list"></div>
-        </div>
-      </div>
-
       <!-- Settings Sidebar Overlay -->
       <div
         id="settings-sidebar-overlay"
@@ -581,13 +570,6 @@
                   type="checkbox"
                   data-widget-toggle="bookmark-container"
                 />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="item">
-              <span>Compact View</span>
-              <label class="switch">
-                <input type="checkbox" id="bookmark-compact-toggle" />
                 <span class="slider"></span>
               </label>
             </div>
@@ -1303,14 +1285,12 @@
 
       <!-- Bookmarks -->
       <div id="bookmark-container">
-        <!-- Compact View only: the bar collapses to this one icon; the
-             .container rows are still rendered underneath, just hidden, so
-             dragging or resetting the layout works exactly the same. -->
         <button
-          id="bookmark-compact-btn"
+          id="bookmark-btn"
           class="glass-card"
           type="button"
           aria-label="Open bookmarks"
+          aria-expanded="false"
           data-shortcut="CTRL + B"
         >
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -1364,6 +1344,23 @@
          instead of sitting blurred behind the grid. Ubuntu/GNOME Activities-
          style — a blurred backdrop with the launcher centred on it, rather
          than a dropdown hanging off the icon. -->
+    <!-- Bookmarks. Takes the screen the way the Google panel does; the tree is
+         walked a folder at a time, see bookmark.js.
+
+         Outside #foreground, and that is load-bearing: opening this adds
+         body.bookmark-open, which hides #foreground so the page steps aside
+         behind the grid. Nested inside it, the overlay would be hidden by the
+         very rule that clears the way for it. -->
+    <div
+      id="bookmark-overview-overlay"
+      class="bookmark-overview-overlay hidden"
+    >
+      <div class="bookmark-overview">
+        <nav class="bookmark-crumbs" aria-label="Bookmark folders"></nav>
+        <div class="item-container"></div>
+      </div>
+    </div>
+
     <div id="google-overview-overlay" class="google-overview-overlay hidden">
       <!-- The Edit tile is one more entry google.js appends to this, not
            markup of its own — see renderGooglePanel. -->

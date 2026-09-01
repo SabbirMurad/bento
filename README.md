@@ -26,7 +26,7 @@ Anything touching those has to be checked in the real extension.
 | --- | --- |
 | Clock | Eleven faces, text colour, position |
 | Background | Image or video, blur, shadow, blend mode |
-| Bookmarks | Show/hide, text colour, position, drag to reorder |
+| Bookmarks | Show/hide, text colour, position, full-screen grid, drag to reorder or refile |
 | Shortcuts | Add/remove, drag to reorder, row or column, spacing, colour, position |
 | Search | Show/hide, position, history suggestions |
 | Google | Fifty services to pick from, drag to reorder, colour, position |
@@ -108,6 +108,7 @@ Both print `all passed` and exit non-zero on a failure.
 ```
 node tools/test-sync.js            # sync.js against a stubbed chrome.storage
 node tools/test-positions.js       # the pixels-to-percentage position conversion
+node tools/test-bookmarks.js       # the bookmark tree after a reorder or a move
 ```
 
 ## Building for the Chrome Web Store

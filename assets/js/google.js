@@ -322,7 +322,7 @@ document.addEventListener('keydown', e => {
 
     if (typeof closeSettings === 'function') closeSettings();
     if (typeof closeConsole === 'function') closeConsole();
-    if (typeof closeBookmarkSidebar === 'function') closeBookmarkSidebar();
+    if (typeof closeBookmarkPanel === 'function') closeBookmarkPanel();
     if (typeof closeTodoPanel === 'function') closeTodoPanel();
 
     openGooglePanel();

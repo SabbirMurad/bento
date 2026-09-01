@@ -16,6 +16,9 @@
 const RETIRED_KEYS = new Set([
     // The music player, removed in 127e813.
     'musicPlayerData',
+    // Compact View, removed with the bookmark bar itself — there is one
+    // presentation now, so there is nothing for this to have chosen between.
+    'bookmark-compact',
 ]);
 
 const SETTINGS_SYNC_KEY = 'bento-settings';

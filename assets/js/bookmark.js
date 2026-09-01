@@ -1,208 +1,55 @@
-let bookmarkDragActive = false;
-let draggedBookmark = null; // { el, sourceFolderId, sourceContainer }
-
-// Matches the opacity/transform transition on .bookmark-children.
-const BOOKMARK_CHILDREN_CLOSE_DELAY = 200;
-
-// How close a menu is allowed to get to the edge of the screen.
-const MENU_VIEWPORT_MARGIN = 12;
-
-// Below this a capped menu is more frustrating than one that overhangs, so it
-// is left to overhang instead.
-const MENU_MIN_HEIGHT = 120;
-
-function resetChildrenPosition(childrenContainer) {
-    childrenContainer.style.top = '';
-    childrenContainer.style.bottom = '';
-    childrenContainer.style.left = '';
-    childrenContainer.style.right = '';
-    childrenContainer.style.maxHeight = '';
-}
-
-// The cap in bookmark.css is written for a menu hanging off the top bar. This
-// is the real figure, measured from where the menu actually ended up — which
-// depends on whether it had to be flipped to open upwards.
+// Bookmarks, as a launcher.
 //
-// Only menus that scroll may be capped. The stylesheet holds overflow back
-// from any menu containing a sub-folder, so that its flyout is not clipped;
-// capping one of those would hide the overflow with no way to reach it, which
-// is worse than letting it overhang.
-function clampMenuHeight(childrenContainer, opensUpward) {
-    if (childrenContainer.querySelector('.bookmark-folder')) return;
+// One icon on the page, and clicking it takes the whole screen the way the
+// Google panel does: a centred grid of tiles over a blurred wallpaper. The
+// tree is walked one folder at a time — a folder is a tile you open, and a
+// breadcrumb walks you back out — rather than hung off the page as hover
+// flyouts.
+//
+// That replaces both of the presentations this file used to carry: the bar
+// across the top, with its overflow folder and the width arithmetic that kept
+// it on one line, and the compact mode that collapsed the bar to one icon and
+// opened the tree in a sidebar. Everything underneath the presentation is
+// unchanged: the tree read, the saved order, and the drag that writes both
+// back to chrome.storage.sync and chrome.bookmarks.
 
-    childrenContainer.style.maxHeight = '';
-    const rect = childrenContainer.getBoundingClientRect();
+// One key per folder, holding that folder's children in the order they should
+// be drawn. Chrome's own order is not touched by a reorder — only by a move.
+const BOOKMARK_ORDER_PREFIX = 'bm_order_';
 
-    const available = opensUpward
-        ? rect.bottom - MENU_VIEWPORT_MARGIN
-        : window.innerHeight - rect.top - MENU_VIEWPORT_MARGIN;
+// How long a folder has to be hovered mid-drag before the grid opens it, the
+// same spring-load the old flyouts had. Long enough that crossing a folder on
+// the way somewhere else does not trigger it.
+const BOOKMARK_SPRING_MS = 600;
 
-    if (rect.height <= available) return;
-    childrenContainer.style.maxHeight = `${Math.max(available, MENU_MIN_HEIGHT)}px`;
-}
+const bookmarkBtn = document.getElementById('bookmark-btn');
+const bookmarkOverlay = document.getElementById('bookmark-overview-overlay');
+const bookmarkGrid = bookmarkOverlay && bookmarkOverlay.querySelector('.item-container');
+const bookmarkCrumbs = bookmarkOverlay && bookmarkOverlay.querySelector('.bookmark-crumbs');
 
-// classList.remove('show') starts the fade; the position offsets that flip a
-// submenu away from the screen edge stay put until the fade finishes, or a
-// flipped submenu would visibly snap back to its default corner mid-fade.
-function closeChildren(childrenContainer) {
-    clearTimeout(childrenContainer._closeTimer);
-    childrenContainer.classList.remove('show');
-    childrenContainer._closeTimer = setTimeout(
-        () => resetChildrenPosition(childrenContainer),
-        BOOKMARK_CHILDREN_CLOSE_DELAY
-    );
-}
+// The top level is not a real folder. It is the bookmarks bar's own children
+// plus Other Bookmarks on the end, which is exactly what the bar used to show.
+const BOOKMARK_ROOT_TITLE = 'Bookmarks';
 
-function positionAndShowChildren(childrenContainer, isTopLevel) {
-    clearTimeout(childrenContainer._closeTimer);
-    childrenContainer.style.visibility = 'hidden';
-    resetChildrenPosition(childrenContainer);
-    childrenContainer.classList.add('show');
+let bookmarkRoot = [];
+// The folders we have opened into, outermost first. Empty means the top level.
+let bookmarkPath = [];
+// id -> node, so a folder can be found without walking the tree again.
+let bookmarkById = new Map();
+// The bookmarks bar's own id, which is the folder the top level reorders.
+let bookmarkBarId = null;
+// Other Bookmarks. It is drawn at the top level beside the bar's children but
+// is not one of them, so it neither moves nor appears in the bar's saved
+// order — it is a place to put things, pinned on the end.
+let bookmarkOtherId = null;
 
-    const rect = childrenContainer.getBoundingClientRect();
-    let opensUpward = false;
-
-    if (rect.bottom > window.innerHeight - 4) {
-        opensUpward = true;
-        childrenContainer.style.top = 'unset';
-        childrenContainer.style.bottom = isTopLevel ? '100%' : '0';
-    }
-
-    if (rect.right > window.innerWidth - 4) {
-        childrenContainer.style.left = 'unset';
-        childrenContainer.style.right = isTopLevel ? '0' : 'calc(100% + 8px)';
-    }
-
-    clampMenuHeight(childrenContainer, opensUpward);
-    childrenContainer.style.visibility = '';
-}
-
-// isTopLevel is stored on the folder itself, and read fresh on every hover,
-// rather than captured once here — a folder that started life on the bar
-// stops being top-level once bookmark.js's overflow menu relocates it one
-// level deeper (see setTopLevelChrome), and its flyout has to switch from
-// "bar folder near the screen edge" positioning to "nested flyout" or it
-// opens on top of its own siblings instead of beside them.
-function attachSmartHover(folder, childrenContainer, isTopLevel) {
-    folder._isTopLevel = isTopLevel;
-    let springTimer = null;
-
-    folder.addEventListener('mouseenter', () => {
-        // An empty folder has nothing to show but its own padding — leave it
-        // closed on a plain hover. Dragging a bookmark over it still opens it
-        // below, since dropping into an empty folder is the one time it is
-        // worth opening anyway.
-        if (!childrenContainer.childElementCount) return;
-        positionAndShowChildren(childrenContainer, folder._isTopLevel);
-    });
-
-    folder.addEventListener('mouseleave', () => {
-        if (bookmarkDragActive) return;
-        closeChildren(childrenContainer);
-    });
-
-    // Spring-load: open folder automatically when hovering over it during a drag
-    folder.addEventListener('dragenter', () => {
-        if (!draggedBookmark) return;
-        folder.classList.add('bm-drop-target');
-        if (springTimer) return;
-        springTimer = setTimeout(() => {
-            positionAndShowChildren(childrenContainer, folder._isTopLevel);
-            springTimer = null;
-        }, 600);
-    });
-
-    folder.addEventListener('dragleave', (e) => {
-        if (!folder.contains(e.relatedTarget)) {
-            folder.classList.remove('bm-drop-target');
-            clearTimeout(springTimer);
-            springTimer = null;
-        }
-    });
-
-    // Allow dropping directly on the folder title (not just inside the children panel)
-    folder.addEventListener('dragover', (e) => {
-        if (!draggedBookmark) return;
-        if (draggedBookmark.el.contains(childrenContainer)) return; // prevent circular drop
-        e.preventDefault();
-        e.stopPropagation();
-    });
-
-    folder.addEventListener('drop', (e) => {
-        if (!draggedBookmark) return;
-        if (draggedBookmark.el.contains(childrenContainer)) return;
-        e.preventDefault();
-        e.stopPropagation();
-        // Only append if not already inside this folder's children (dragover may have done it)
-        if (draggedBookmark.el.parentElement !== childrenContainer) {
-            childrenContainer.appendChild(draggedBookmark.el);
-        }
-    });
-}
-
-// Global dragend: handles both same-folder reorder and cross-folder move
-document.addEventListener('dragend', () => {
-    if (!draggedBookmark) return;
-    const { el, sourceFolderId, sourceContainer } = draggedBookmark;
-    const destContainer = el.parentElement;
-    const destFolderId = destContainer?.dataset.folderId;
-
-    el.classList.remove('bm-dragging');
-    document.querySelectorAll('.bookmark-folder.bm-drop-target').forEach(f => f.classList.remove('bm-drop-target'));
-
-    if (destFolderId) {
-        const destIds = [...destContainer.children].map(c => c.dataset.bmId).filter(Boolean);
-
-        if (sourceFolderId !== destFolderId) {
-            // Physically move the Chrome bookmark to the new folder
-            chrome.bookmarks.move(el.dataset.bmId, { parentId: destFolderId });
-            // Update source folder stored order (item removed)
-            const srcIds = [...sourceContainer.children].map(c => c.dataset.bmId).filter(Boolean);
-            chrome.storage.sync.set({ [`bm_order_${sourceFolderId}`]: srcIds });
-        }
-
-        chrome.storage.sync.set({ [`bm_order_${destFolderId}`]: destIds });
-    }
-
-    // Close all open submenus so the state is clean after drag
-    document.querySelectorAll('.bookmark-children.show').forEach(closeChildren);
-
-    draggedBookmark = null;
-    bookmarkDragActive = false;
-});
-
-function attachDragSort(container, folderId) {
-    container.addEventListener('dragstart', (e) => {
-        const item = e.target.closest('[data-bm-id]');
-        if (!item || item.parentElement !== container) return;
-        draggedBookmark = { el: item, sourceFolderId: folderId, sourceContainer: container };
-        bookmarkDragActive = true;
-        item.classList.add('bm-dragging');
-        e.stopPropagation();
-    });
-
-    // Accept drops from any folder's children (cross-folder reorder)
-    container.addEventListener('dragover', (e) => {
-        if (!draggedBookmark) return;
-        if (draggedBookmark.el.contains(container)) return; // prevent circular drop
-        e.preventDefault();
-        e.stopPropagation();
-        const items = [...container.children].filter(c => c !== draggedBookmark.el);
-        const nextItem = items.find(item => {
-            const rect = item.getBoundingClientRect();
-            return e.clientY < rect.top + rect.height / 2;
-        });
-        if (nextItem) {
-            container.insertBefore(draggedBookmark.el, nextItem);
-        } else {
-            container.appendChild(draggedBookmark.el);
-        }
-    });
-}
-
+// ---------------------------
+// Reading the tree
+// ---------------------------
 function applyCustomOrder(nodes, savedOrders) {
     for (const node of nodes) {
         if (!node.children || node.children.length === 0) continue;
+
         const order = savedOrders[node.id];
         if (order) {
             const byId = Object.fromEntries(node.children.map(c => [c.id, c]));
@@ -210,380 +57,439 @@ function applyCustomOrder(nodes, savedOrders) {
             const unseen = node.children.filter(c => !order.includes(c.id));
             node.children = [...reordered, ...unseen];
         }
+
         applyCustomOrder(node.children, savedOrders);
     }
 }
 
 function processBookmarks(nodes) {
-    let results = [];
+    return nodes.map(node => ({
+        id: node.id,
+        title: node.title,
+        url: node.url || null,
+        children: node.children && node.children.length ? processBookmarks(node.children) : [],
+    }));
+}
 
+function indexBookmarks(nodes) {
     for (const node of nodes) {
-        const item = {
-            id: node.id,
-            title: node.title,
-            url: node.url || null,
-            children: []
-        };
-
-        if (node.children && node.children.length > 0) {
-            item.children = processBookmarks(node.children);
-        }
-
-        results.push(item);
+        bookmarkById.set(node.id, node);
+        if (node.children.length) indexBookmarks(node.children);
     }
-
-    return results;
 }
 
 function loadBookmarks(callback) {
-    chrome.bookmarks.getTree((tree) => {
-        const processedTree = processBookmarks(tree);
-        chrome.storage.sync.get(null, (allStorage) => {
+    chrome.bookmarks.getTree(tree => {
+        const processed = processBookmarks(tree);
+
+        chrome.storage.sync.get(null, allStorage => {
             const savedOrders = {};
             for (const key of Object.keys(allStorage)) {
-                if (key.startsWith('bm_order_')) {
-                    savedOrders[key.slice(9)] = allStorage[key];
+                if (key.startsWith(BOOKMARK_ORDER_PREFIX)) {
+                    savedOrders[key.slice(BOOKMARK_ORDER_PREFIX.length)] = allStorage[key];
                 }
             }
-            applyCustomOrder(processedTree, savedOrders);
-            callback(processedTree);
+
+            applyCustomOrder(processed, savedOrders);
+            callback(processed);
         });
     });
 }
 
-// Must match the 64px `gap` on #bookmark-container in bookmark.css — that
-// gap is what actually renders the space, this is what keeps content from
-// being laid out into it in the first place.
-const MIN_BAR_GAP = 64;
+function saveBookmarkOrder(folderId, ids) {
+    if (!folderId) return;
+    chrome.storage.sync.set({ [BOOKMARK_ORDER_PREFIX + folderId]: ids });
+}
 
-// Matches .container's own `gap` in bookmark.css: the space the overflow
-// button itself needs held open once it's showing.
-const BAR_ITEM_GAP = 12;
+// ---------------------------
+// Where we are looking
+// ---------------------------
+function currentFolder() {
+    return bookmarkPath.length ? bookmarkPath[bookmarkPath.length - 1] : null;
+}
 
-// Top-level bar items get the glass-card chip look; the same items shown
-// inside a dropdown (nested folders, or this overflow menu) don't — that
-// class carries a 30px padding meant for a standalone chip, not a menu row.
-// Toggle it to match wherever the item currently lives.
-//
-// A folder also gets its own flyout's positioning switched here: see the
-// comment on attachSmartHover for why that has to track the same move.
-function setTopLevelChrome(item, isTopLevel) {
-    if (!item.classList.contains("bookmark-folder")) {
-        item.classList.toggle("glass-card", isTopLevel);
-        return;
+function currentNodes() {
+    const folder = currentFolder();
+    return folder ? folder.children : bookmarkRoot;
+}
+
+// The folder a reorder in the current view writes to. At the top level that is
+// the bookmarks bar: Other Bookmarks is shown alongside the bar's children but
+// is not one of them, which is why its tile does not take part in a reorder.
+function currentFolderId() {
+    const folder = currentFolder();
+    return folder ? folder.id : bookmarkBarId;
+}
+
+function openBookmarkFolder(node) {
+    bookmarkPath.push(node);
+    renderBookmarkGrid();
+}
+
+// ---------------------------
+// Dragging
+// ---------------------------
+// { el, sourceFolderId } for the tile in flight.
+let draggedBookmark = null;
+// Set by a folder tile's own drop handler, which fires before dragend. Without
+// it the drop would be read as a reorder of the folder we are looking at,
+// because that is the grid the pointer was over.
+let dropIntoFolderId = null;
+
+function clearDropTargets() {
+    document.querySelectorAll('.bookmark-tile.bm-drop-target')
+        .forEach(tile => tile.classList.remove('bm-drop-target'));
+}
+
+// The grid wraps, so an insertion point cannot be found on the vertical axis
+// alone the way it could in the old single-column flyouts. Reading order: a
+// tile on a lower row is always after the pointer, one on a higher row always
+// before, and within a row it is which side of the midpoint the pointer is on.
+function tileAfterPointer(x, y) {
+    return [...bookmarkGrid.children].find(tile => {
+        if (tile === draggedBookmark.el) return false;
+
+        const rect = tile.getBoundingClientRect();
+        if (y < rect.top) return true;
+        if (y > rect.bottom) return false;
+        return x < rect.left + rect.width / 2;
+    }) || null;
+}
+
+function gridIds() {
+    return [...bookmarkGrid.children].map(tile => tile.dataset.bmId).filter(Boolean);
+}
+
+// Keeps the in-memory tree saying what the grid says, so the next render draws
+// what was just dropped rather than snapping back to the order it was loaded
+// with. Reloading the tree instead would race the move and the order write,
+// both of which are async and neither of which reports back.
+function reorderInModel(folderId, ids) {
+    const folder = folderId === bookmarkBarId ? null : bookmarkById.get(folderId);
+    const list = folder ? folder.children : bookmarkRoot;
+
+    const byId = new Map(list.map(node => [node.id, node]));
+    const reordered = ids.map(id => byId.get(id)).filter(Boolean);
+    const rest = list.filter(node => !ids.includes(node.id));
+    let next = [...reordered, ...rest];
+
+    // Other Bookmarks stays on the end of the top level. It is a place to put
+    // things rather than one of the bar's own items, so a tile dropped past it
+    // must not leave it stranded in the middle of them.
+    if (!folder && bookmarkOtherId) {
+        const other = next.find(node => node.id === bookmarkOtherId);
+        if (other) next = [...next.filter(node => node.id !== bookmarkOtherId), other];
     }
 
-    item.querySelector(".folder-title").classList.toggle("glass-card", isTopLevel);
-    item._isTopLevel = isTopLevel;
+    if (folder) folder.children = next;
+    else bookmarkRoot = next;
 }
 
-function createOverflowFolder() {
-    const folder = document.createElement("div");
-    folder.className = "bookmark-folder bookmark-overflow";
+function moveInModel(id, sourceFolderId, destFolderId) {
+    const node = bookmarkById.get(id);
+    if (!node) return;
 
-    const title = document.createElement("div");
-    title.className = "folder-title glass-card";
-    title.innerHTML = `
-        <svg viewBox="0 0 24 24" fill="none">
-            <defs><style>.cls-chevron{stroke:var(--bookmark-text-color);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}</style></defs>
-            <polyline class="cls-chevron" points="13 17 18 12 13 7"></polyline>
-            <polyline class="cls-chevron" points="6 17 11 12 6 7"></polyline>
-        </svg>
-    `;
+    const source = sourceFolderId === bookmarkBarId ? null : bookmarkById.get(sourceFolderId);
+    const sourceList = source ? source.children : bookmarkRoot;
+    const pruned = sourceList.filter(child => child.id !== id);
+    if (source) source.children = pruned;
+    else bookmarkRoot = pruned;
 
-    const children = document.createElement("div");
-    children.className = "bookmark-children glass-card";
-
-    folder.appendChild(title);
-    folder.appendChild(children);
-    attachSmartHover(folder, children, true);
-
-    return { folder, children };
+    const dest = destFolderId === bookmarkBarId ? null : bookmarkById.get(destFolderId);
+    if (dest) dest.children = [...dest.children, node];
+    else bookmarkRoot = [...bookmarkRoot, node];
 }
 
-// Chrome's bookmarks bar hides whichever trailing items don't fit before the
-// gap it keeps clear for "Other bookmarks", behind a ">>" menu, rather than
-// wrapping. Re-run on every resize: it always resets to the full item order
-// first and re-measures, so items move back out of the overflow menu once
-// there's room for them again.
-function layoutBookmarkBar(bookmarkContainer, mainContainer, otherContainer, overflowFolder, overflowChildren, items) {
-    items.forEach((item) => {
-        mainContainer.insertBefore(item, overflowFolder);
-        setTopLevelChrome(item, true);
-    });
-    overflowFolder.style.display = "none";
+function childIdsOf(folderId) {
+    const folder = folderId === bookmarkBarId ? null : bookmarkById.get(folderId);
+    return orderableIds((folder ? folder.children : bookmarkRoot).map(node => node.id));
+}
 
-    if (items.length === 0) return;
+// Other Bookmarks sits in the top-level list but not in the bar's saved order.
+function orderableIds(ids) {
+    return ids.filter(id => id !== bookmarkOtherId);
+}
 
-    const containerRect = bookmarkContainer.getBoundingClientRect();
-    const otherWidth = otherContainer.getBoundingClientRect().width;
-    const available = containerRect.width - otherWidth - MIN_BAR_GAP;
+document.addEventListener('dragend', () => {
+    if (!draggedBookmark) return;
 
-    const rightEdge = (item) => item.getBoundingClientRect().right - containerRect.left;
+    const { el, sourceFolderId } = draggedBookmark;
+    const id = el.dataset.bmId;
+    // A folder tile that was dropped on wins over the grid the pointer happened
+    // to be inside.
+    const destFolderId = dropIntoFolderId || bookmarkGrid.dataset.folderId;
 
-    const firstOverflow = items.findIndex((item) => rightEdge(item) > available);
-    if (firstOverflow === -1) return;
+    el.classList.remove('bm-dragging');
+    clearDropTargets();
+    draggedBookmark = null;
+    dropIntoFolderId = null;
 
-    // Showing the button eats into the space left for items, so it can push
-    // one or two more of them into overflow too — re-measure against it.
-    overflowFolder.style.display = "";
-    const chevronWidth = overflowFolder.getBoundingClientRect().width;
-    const availableWithChevron = available - chevronWidth - BAR_ITEM_GAP;
+    if (!destFolderId || !id) return;
 
-    let cutoff = items.findIndex((item) => rightEdge(item) > availableWithChevron);
-    if (cutoff === -1) cutoff = items.length;
-
-    for (let i = cutoff; i < items.length; i++) {
-        overflowChildren.appendChild(items[i]);
-        setTopLevelChrome(items[i], false);
+    if (sourceFolderId === destFolderId) {
+        const ids = gridIds();
+        reorderInModel(destFolderId, ids);
+        saveBookmarkOrder(destFolderId, orderableIds(ids));
+    } else {
+        // Chrome's own tree is only touched when a bookmark actually changes
+        // folder. A reorder is ours alone, kept in bm_order_.
+        chrome.bookmarks.move(id, { parentId: destFolderId });
+        moveInModel(id, sourceFolderId, destFolderId);
+        saveBookmarkOrder(sourceFolderId, childIdsOf(sourceFolderId));
+        saveBookmarkOrder(destFolderId, childIdsOf(destFolderId));
     }
-}
 
-loadBookmarks((tree) => {
-    const bookmarkContainer = document.getElementById("bookmark-container");
-    const main = renderMainBookmark(tree[0].children[0].children);
-    const other = renderMainBookmark([tree[0].children[1]]);
-    other.classList.add("other-bookmarks");
-    bookmarkContainer.appendChild(main);
-    bookmarkContainer.appendChild(other);
-
-    const items = [...main.children];
-    const { folder: overflowFolder, children: overflowChildren } = createOverflowFolder();
-    main.appendChild(overflowFolder);
-
-    const relayout = () => layoutBookmarkBar(bookmarkContainer, main, other, overflowFolder, overflowChildren, items);
-    relayout();
-
-    let resizeTimer = null;
-    window.addEventListener("resize", () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(relayout, 100);
-    });
-
-    // Same two groups the bar itself shows — the bookmarks bar's own
-    // children, plus "Other bookmarks" as one more folder — just laid out
-    // as a list instead of a row.
-    renderBookmarkSidebar([...tree[0].children[0].children, tree[0].children[1]]);
+    renderBookmarkGrid();
 });
 
-
-// The icon and label every bookmark link carries. Built rather than
+// ---------------------------
+// Tiles
+// ---------------------------
+// The icon and label every bookmark tile carries. Built rather than
 // interpolated into innerHTML: a title is whatever the page that was saved
 // called itself, so one holding a quote or an angle bracket would otherwise be
 // parsed as markup here instead of shown as text. The <img> is left unlabelled
 // on purpose — the span beside it already names the link, and an alt repeating
 // it only makes a screen reader read the same thing twice.
 function fillBookmarkLink(item, node) {
-    const icon = document.createElement("img");
-    icon.alt = "";
+    const icon = document.createElement('img');
+    icon.alt = '';
     applyLinkIcon(icon, node.url);
 
-    const label = document.createElement("span");
+    const label = document.createElement('span');
     label.textContent = node.title || node.url;
 
     item.replaceChildren(icon, label);
 }
 
-function renderMainBookmark(nodes) {
-    const container = document.createElement("div");
-    container.classList.add("container");
+function folderTileIcon() {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
 
-    for (const node of nodes) {
-        if (node.url) {
-            const item = document.createElement("a");
-            item.setAttribute("href", node.url);
-            item.className = "bookmark-item";
-            item.classList.add("glass-card");
-            fillBookmarkLink(item, node);
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M3 7a2 2 0 0 1 2-2h3.5l2 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z');
+    icon.appendChild(path);
 
-            container.appendChild(item);
-        }
-        else {
-            const folder = document.createElement("div");
-            folder.className = "bookmark-folder";
-
-            const title = document.createElement("div");
-            title.className = "folder-title";
-            title.classList.add("glass-card");
-
-            const folderIcon = document.createElement("div");
-            folderIcon.innerHTML = `
-                <?xml version="1.0" encoding="UTF-8"?><svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 409.02 347.44"><defs><style>.cls-1{fill:var(--bookmark-text-color);}</style></defs><path class="cls-1" d="M0,303.29V44.6C4.66,19.56,23.49,2.41,49.07.65c29.95,1.69,62.16-2.15,91.84.04,35.89,2.65,49.84,37.23,74.25,57.5,4.53,3.77,7.59,5.16,13.56,5.6,42.76,3.18,89.82-3.22,132.61-.07,24.55,1.81,45.15,21.34,47.46,45.95-.83,66.3,1.74,132.98-1.31,199.07-4.66,18.9-20.38,33.22-39.19,37.46-109.07,1.63-218.7,1.67-327.76-.02-19.79-3.68-38.24-22.69-40.53-42.91v.02ZM47.72,32.03c-8.74,1.55-16.15,8.67-16.6,17.73v248.37c.53,9.87,9.16,17.35,18.76,17.96,104.75-.74,209.83,1.35,314.39-1.05,7.23-2.52,13.23-8.96,13.43-16.92V112.83c-.36-9.52-8.75-17.15-17.96-17.97l-136.35-.19c-27.16-3.06-47.07-33.72-65.27-52.1-5.52-5.57-9.5-10.02-17.95-10.79-29.25-2.67-62.76,1.9-92.44.24h-.01Z"/></svg>
-            `;
-            folderIcon.className = "folder-icon";
-
-            const text = document.createElement("span");
-            text.innerText = node.title || "Folder";
-
-            title.appendChild(folderIcon);
-            title.appendChild(text);
-
-            const childrenContainer = renderBookmarkChildren(node.children, node.id);
-
-            folder.appendChild(title);
-            folder.appendChild(childrenContainer);
-            attachSmartHover(folder, childrenContainer, true);
-
-            container.appendChild(folder);
-        }
-    }
-
-    return container;
+    return icon;
 }
 
-function renderBookmarkChildren(nodes, folderId) {
-    const container = document.createElement("div");
-    container.classList.add("bookmark-children");
-    container.classList.add("glass-card");
-    container.dataset.folderId = folderId;
+function makeBookmarkDraggable(tile, node) {
+    tile.draggable = true;
+    tile.dataset.bmId = node.id;
 
-    for (const node of nodes) {
-        if (node.url) {
-            const item = document.createElement("a");
-            item.setAttribute("href", node.url);
-            item.className = "bookmark-item";
-            item.draggable = true;
-            item.dataset.bmId = node.id;
-            fillBookmarkLink(item, node);
-
-            container.appendChild(item);
-        }
-        else {
-            const folder = document.createElement("div");
-            folder.className = "bookmark-folder";
-            folder.draggable = true;
-            folder.dataset.bmId = node.id;
-
-            const title = document.createElement("div");
-            title.className = "folder-title";
-
-            const folderIcon = document.createElement("div");
-            folderIcon.innerHTML = `
-                <?xml version="1.0" encoding="UTF-8"?><svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 409.02 347.44"><defs><style>.cls-1{fill:var(--bookmark-text-color);}</style></defs><path class="cls-1" d="M0,303.29V44.6C4.66,19.56,23.49,2.41,49.07.65c29.95,1.69,62.16-2.15,91.84.04,35.89,2.65,49.84,37.23,74.25,57.5,4.53,3.77,7.59,5.16,13.56,5.6,42.76,3.18,89.82-3.22,132.61-.07,24.55,1.81,45.15,21.34,47.46,45.95-.83,66.3,1.74,132.98-1.31,199.07-4.66,18.9-20.38,33.22-39.19,37.46-109.07,1.63-218.7,1.67-327.76-.02-19.79-3.68-38.24-22.69-40.53-42.91v.02ZM47.72,32.03c-8.74,1.55-16.15,8.67-16.6,17.73v248.37c.53,9.87,9.16,17.35,18.76,17.96,104.75-.74,209.83,1.35,314.39-1.05,7.23-2.52,13.23-8.96,13.43-16.92V112.83c-.36-9.52-8.75-17.15-17.96-17.97l-136.35-.19c-27.16-3.06-47.07-33.72-65.27-52.1-5.52-5.57-9.5-10.02-17.95-10.79-29.25-2.67-62.76,1.9-92.44.24h-.01Z"/></svg>
-            `;
-            folderIcon.className = "folder-icon";
-
-            const text = document.createElement("span");
-            text.innerText = node.title || "Folder";
-
-            title.appendChild(folderIcon);
-            title.appendChild(text);
-
-            const childrenContainer = renderBookmarkChildren(node.children || [], node.id);
-
-            folder.appendChild(title);
-            folder.appendChild(childrenContainer);
-            attachSmartHover(folder, childrenContainer, false);
-
-            container.appendChild(folder);
-        }
-    }
-
-    if (folderId) attachDragSort(container, folderId);
-
-    return container;
-}
-
-// ---------------------------
-// Compact View
-// ---------------------------
-// A checkbox in Settings collapses the bar to a single icon. Its hover
-// flyouts have nowhere to hang off that one icon, so the tree opens in a
-// sidebar instead — the same two groups the bar shows, drawn as a plain
-// scrollable list.
-function renderSidebarNode(node) {
-    if (node.url) {
-        const item = document.createElement("a");
-        item.setAttribute("href", node.url);
-        item.className = "bookmark-sidebar-item";
-        fillBookmarkLink(item, node);
-        return item;
-    }
-
-    const details = document.createElement("details");
-    details.className = "bookmark-sidebar-folder";
-
-    const summary = document.createElement("summary");
-    const folderIcon = document.createElement("div");
-    folderIcon.innerHTML = `
-        <?xml version="1.0" encoding="UTF-8"?><svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 409.02 347.44"><defs><style>.cls-1{fill:var(--bookmark-text-color);}</style></defs><path class="cls-1" d="M0,303.29V44.6C4.66,19.56,23.49,2.41,49.07.65c29.95,1.69,62.16-2.15,91.84.04,35.89,2.65,49.84,37.23,74.25,57.5,4.53,3.77,7.59,5.16,13.56,5.6,42.76,3.18,89.82-3.22,132.61-.07,24.55,1.81,45.15,21.34,47.46,45.95-.83,66.3,1.74,132.98-1.31,199.07-4.66,18.9-20.38,33.22-39.19,37.46-109.07,1.63-218.7,1.67-327.76-.02-19.79-3.68-38.24-22.69-40.53-42.91v.02ZM47.72,32.03c-8.74,1.55-16.15,8.67-16.6,17.73v248.37c.53,9.87,9.16,17.35,18.76,17.96,104.75-.74,209.83,1.35,314.39-1.05,7.23-2.52,13.23-8.96,13.43-16.92V112.83c-.36-9.52-8.75-17.15-17.96-17.97l-136.35-.19c-27.16-3.06-47.07-33.72-65.27-52.1-5.52-5.57-9.5-10.02-17.95-10.79-29.25-2.67-62.76,1.9-92.44.24h-.01Z"/></svg>
-    `;
-    folderIcon.className = "folder-icon";
-
-    const text = document.createElement("span");
-    text.innerText = node.title || "Folder";
-
-    summary.appendChild(folderIcon);
-    summary.appendChild(text);
-    details.appendChild(summary);
-
-    const children = document.createElement("div");
-    children.className = "bookmark-sidebar-children";
-    (node.children || []).forEach(child => children.appendChild(renderSidebarNode(child)));
-    details.appendChild(children);
-
-    return details;
-}
-
-function renderBookmarkSidebar(nodes) {
-    const list = document.querySelector('#bookmark-sidebar .bookmark-sidebar-list');
-    list.replaceChildren(...nodes.map(renderSidebarNode));
-}
-
-const BOOKMARK_COMPACT_KEY = 'bookmark-compact';
-const bookmarkCompactToggle = document.getElementById('bookmark-compact-toggle');
-const bookmarkCompactBtn = document.getElementById('bookmark-compact-btn');
-const bookmarkSidebarOverlay = document.getElementById('bookmark-sidebar-overlay');
-
-function applyBookmarkCompact(compact) {
-    document.getElementById('bookmark-container').classList.toggle('compact', compact);
-    if (bookmarkCompactToggle) bookmarkCompactToggle.checked = compact;
-}
-
-applyBookmarkCompact(localStorage.getItem(BOOKMARK_COMPACT_KEY) === 'true');
-
-if (bookmarkCompactToggle) {
-    bookmarkCompactToggle.addEventListener('change', () => {
-        const compact = bookmarkCompactToggle.checked;
-        localStorage.setItem(BOOKMARK_COMPACT_KEY, compact);
-        applyBookmarkCompact(compact);
+    tile.addEventListener('dragstart', e => {
+        draggedBookmark = { el: tile, sourceFolderId: bookmarkGrid.dataset.folderId };
+        tile.classList.add('bm-dragging');
+        e.stopPropagation();
     });
 }
 
-function openBookmarkSidebar() {
-    bookmarkSidebarOverlay.classList.remove('hidden');
-    bookmarkSidebarOverlay.classList.add('show');
+function bookmarkLinkTile(node) {
+    const tile = document.createElement('a');
+    tile.className = 'item bookmark-tile';
+    tile.href = node.url;
+    tile.title = node.title || node.url;
+    fillBookmarkLink(tile, node);
+    makeBookmarkDraggable(tile, node);
+    return tile;
 }
 
-function closeBookmarkSidebar() {
-    if (!bookmarkSidebarOverlay.classList.contains('show')) return;
-    bookmarkSidebarOverlay.classList.remove('show');
-    setTimeout(() => bookmarkSidebarOverlay.classList.add('hidden'), 250);
+function bookmarkFolderTile(node, { draggable = true } = {}) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'item bookmark-tile bookmark-tile-folder';
+    tile.title = node.title || 'Folder';
+
+    const label = document.createElement('span');
+    label.textContent = node.title || 'Folder';
+    tile.replaceChildren(folderTileIcon(), label);
+
+    tile.addEventListener('click', () => openBookmarkFolder(node));
+
+    if (draggable) makeBookmarkDraggable(tile, node);
+    else tile.dataset.bmId = node.id;
+
+    let springTimer = null;
+
+    const cancelSpring = () => {
+        clearTimeout(springTimer);
+        springTimer = null;
+    };
+
+    tile.addEventListener('dragover', e => {
+        if (!draggedBookmark || draggedBookmark.el === tile) return;
+        e.preventDefault();
+        e.stopPropagation();
+        tile.classList.add('bm-drop-target');
+
+        // Spring-load. The grid is redrawn under the drag, which is safe only
+        // because renderBookmarkGrid puts the tile in flight back rather than
+        // building a new one for it — see the note there.
+        if (springTimer) return;
+        springTimer = setTimeout(() => {
+            springTimer = null;
+            openBookmarkFolder(node);
+        }, BOOKMARK_SPRING_MS);
+    });
+
+    tile.addEventListener('dragleave', () => {
+        tile.classList.remove('bm-drop-target');
+        cancelSpring();
+    });
+
+    tile.addEventListener('drop', e => {
+        if (!draggedBookmark || draggedBookmark.el === tile) return;
+        e.preventDefault();
+        e.stopPropagation();
+        cancelSpring();
+        dropIntoFolderId = node.id;
+    });
+
+    return tile;
 }
 
-if (bookmarkCompactBtn) bookmarkCompactBtn.addEventListener('click', openBookmarkSidebar);
+// ---------------------------
+// Drawing the grid
+// ---------------------------
+function renderBookmarkCrumbs() {
+    const titles = [BOOKMARK_ROOT_TITLE, ...bookmarkPath.map(node => node.title || 'Folder')];
+    const parts = [];
 
-bookmarkSidebarOverlay.onclick = e => {
-    if (e.target === bookmarkSidebarOverlay) closeBookmarkSidebar();
-};
+    titles.forEach((title, depth) => {
+        if (depth) {
+            const separator = document.createElement('span');
+            separator.className = 'bookmark-crumb-sep';
+            separator.textContent = '›';
+            separator.setAttribute('aria-hidden', 'true');
+            parts.push(separator);
+        }
 
-// A link followed from the sidebar navigates the tab away; closing it too is
-// only for the ctrl/cmd-click case, where the tab stays put and the panel
-// would otherwise be left open over it.
-document.querySelector('#bookmark-sidebar .bookmark-sidebar-list').addEventListener('click', e => {
-    if (e.target.closest('a')) closeBookmarkSidebar();
-});
+        const crumb = document.createElement('button');
+        crumb.type = 'button';
+        crumb.className = 'bookmark-crumb';
+        crumb.textContent = title;
+
+        // The last one is where you already are, so it names the place rather
+        // than offering to go there.
+        if (depth === titles.length - 1) {
+            crumb.disabled = true;
+            crumb.setAttribute('aria-current', 'true');
+        } else {
+            crumb.addEventListener('click', () => {
+                bookmarkPath = bookmarkPath.slice(0, depth);
+                renderBookmarkGrid();
+            });
+        }
+
+        parts.push(crumb);
+    });
+
+    bookmarkCrumbs.replaceChildren(...parts);
+}
+
+function renderBookmarkGrid() {
+    if (!bookmarkGrid) return;
+
+    renderBookmarkCrumbs();
+
+    const nodes = currentNodes();
+    const tiles = nodes.map(node => (node.url
+        ? bookmarkLinkTile(node)
+        : bookmarkFolderTile(node, { draggable: node.id !== bookmarkOtherId })));
+
+    // Spring-loading redraws the grid in the middle of a drag. The tile in
+    // flight has to come through as the same element: HTML5 drag events are
+    // bound to the node the drag started on, so a fresh tile in its place
+    // would leave dragend firing on something detached and the drop lost.
+    if (draggedBookmark && !nodes.some(node => node.id === draggedBookmark.el.dataset.bmId)) {
+        tiles.push(draggedBookmark.el);
+    }
+
+    if (!tiles.length) {
+        const empty = document.createElement('p');
+        empty.className = 'bookmark-empty';
+        empty.textContent = 'Nothing in here.';
+        bookmarkGrid.replaceChildren(empty);
+    } else {
+        bookmarkGrid.replaceChildren(...tiles);
+    }
+
+    bookmarkGrid.dataset.folderId = currentFolderId() || '';
+}
+
+// A drop on the grid's own background is a reorder, and the browser only
+// treats it as a drop at all if the dragover is prevented.
+if (bookmarkGrid) {
+    bookmarkGrid.addEventListener('dragover', e => {
+        if (!draggedBookmark) return;
+        e.preventDefault();
+
+        const next = tileAfterPointer(e.clientX, e.clientY);
+        if (next) bookmarkGrid.insertBefore(draggedBookmark.el, next);
+        else bookmarkGrid.appendChild(draggedBookmark.el);
+    });
+
+    bookmarkGrid.addEventListener('drop', e => {
+        if (draggedBookmark) e.preventDefault();
+    });
+}
+
+// ---------------------------
+// Opening and closing
+// ---------------------------
+function openBookmarkPanel() {
+    if (!bookmarkOverlay) return;
+
+    bookmarkOverlay.classList.remove('hidden');
+    bookmarkOverlay.classList.add('show');
+    document.body.classList.add('bookmark-open');
+    if (bookmarkBtn) bookmarkBtn.setAttribute('aria-expanded', 'true');
+}
+
+function closeBookmarkPanel() {
+    if (!bookmarkOverlay || !bookmarkOverlay.classList.contains('show')) return;
+
+    bookmarkOverlay.classList.remove('show');
+    document.body.classList.remove('bookmark-open');
+    if (bookmarkBtn) bookmarkBtn.setAttribute('aria-expanded', 'false');
+
+    setTimeout(() => bookmarkOverlay.classList.add('hidden'), 250);
+
+    // Back to the top level for next time. Reopening two folders deep, into a
+    // place you left days ago, is not where anyone means to start.
+    if (bookmarkPath.length) {
+        bookmarkPath = [];
+        renderBookmarkGrid();
+    }
+}
+
+if (bookmarkBtn) {
+    bookmarkBtn.addEventListener('click', () => {
+        if (bookmarkOverlay.classList.contains('show')) closeBookmarkPanel();
+        else openBookmarkPanel();
+    });
+}
+
+if (bookmarkOverlay) {
+    bookmarkOverlay.addEventListener('click', e => {
+        if (e.target === bookmarkOverlay) closeBookmarkPanel();
+    });
+
+    // A link followed from here navigates the tab away; closing the panel too
+    // is only for the ctrl/cmd-click case, where the tab stays put and the
+    // panel would otherwise be left open over it.
+    bookmarkGrid.addEventListener('click', e => {
+        if (e.target.closest('a')) closeBookmarkPanel();
+    });
+}
 
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeBookmarkSidebar();
+    if (e.key === 'Escape') closeBookmarkPanel();
 });
 
-// Ctrl+B (Cmd+B on a Mac) opens the sidebar from anywhere on the page,
-// compact bar or not — it is the fastest way to the full tree either way,
-// and the bar's own hover flyouts have no keyboard equivalent of their own.
-// Google's own shortcut is a bare "g" rather than Ctrl+G: Chrome reserves
-// that one (and Ctrl+Shift+G) for find-next/previous, and preventDefault
-// cannot take a combination back from the browser chrome itself.
+// Ctrl+B (Cmd+B on a Mac) opens the panel from anywhere on the page, with the
+// icon showing or hidden — it is the fastest way to the tree either way.
 document.addEventListener('keydown', e => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
     if (e.key.toLowerCase() !== 'b') return;
@@ -598,5 +504,24 @@ document.addEventListener('keydown', e => {
     if (typeof closeGooglePanel === 'function') closeGooglePanel();
     if (typeof closeTodoPanel === 'function') closeTodoPanel();
 
-    openBookmarkSidebar();
+    openBookmarkPanel();
+});
+
+// ---------------------------
+// Start
+// ---------------------------
+loadBookmarks(tree => {
+    const bar = tree[0].children[0];
+    const other = tree[0].children[1];
+
+    bookmarkBarId = bar.id;
+    bookmarkOtherId = other.id;
+    // The bar's children, then Other Bookmarks as one more folder — the same
+    // two groups the bar across the top used to show.
+    bookmarkRoot = [...bar.children, other];
+
+    bookmarkById = new Map();
+    indexBookmarks(bookmarkRoot);
+
+    renderBookmarkGrid();
 });

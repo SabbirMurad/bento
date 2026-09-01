@@ -1,39 +1,25 @@
-/* Chrome's own bookmarks bar never wraps to a second line: once the bar runs
-   out of room it collapses the trailing items into a ">>" overflow menu
-   instead (see .bookmark-overflow, wired up in bookmark.js). nowrap here
-   commits to that model instead of letting the row grow tall.
+/* Bookmarks. One icon on the page and one full-screen grid behind it — see
+   the note at the top of bookmark.js.
 
-   64px is the floor bookmark.js is written against (MIN_BAR_GAP there) — the
-   two values have to move together. gap is a minimum in flexbox even under
-   justify-content: space-between, so this is what keeps "Other bookmarks"
-   from crowding the last visible item when the bar is nearly empty; the JS
-   is what keeps it from being violated when the bar is full. */
+   What used to be here was two presentations: a bar across the top with hover
+   flyouts, an overflow menu and the width arithmetic to keep it on one line,
+   and a compact mode that collapsed the bar to this icon and opened the tree
+   in a sidebar. Both are gone; this is the icon that used to belong to the
+   compact mode, now the only way in. */
 #bookmark-container {
+  position: absolute;
   top: 12px;
   left: 12px;
   display: flex;
-  position: absolute;
   align-items: center;
-  width: calc(100% - 24px);
-  justify-content: space-between;
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 64px;
   z-index: 10;
 }
 
-#bookmark-container > img {
-  width: 24px;
-  height: 24px;
-}
-
-/* ---- Compact View ---- */
-/* Off by default: the button sits in the DOM either way, hidden rather than
-   left out, so #bookmark-container stays the one thing arrange mode and the
-   position controls ever have to know about. */
-#bookmark-container #bookmark-compact-btn {
-  display: none;
+#bookmark-container #bookmark-btn {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 8px;
   border-radius: 8px;
   color: var(--bookmark-text-color);
@@ -42,32 +28,20 @@
   transition: scale 0.2s ease;
 }
 
-/* Collapsed to just the icon: the box shrinks to it instead of keeping the
-   full bar's width and space-between, or the arrange-mode outline (and the
-   click target under it) would still cover the whole original bar. */
-#bookmark-container.compact {
-  width: auto;
-  justify-content: flex-start;
-}
-
-#bookmark-container.compact #bookmark-compact-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-#bookmark-container.compact .container {
-  display: none;
-}
-
-#bookmark-container #bookmark-compact-btn:hover {
+#bookmark-container #bookmark-btn:hover {
   scale: 1.08;
+}
+
+#bookmark-container #bookmark-btn svg {
+  width: 18px;
+  height: 18px;
+  user-select: none;
 }
 
 /* Same shortcut-hint treatment as the console and settings icons in
    settings.css, mirrored: this one sits at the left edge, so it opens
    rightward instead of leftward. */
-#bookmark-container #bookmark-compact-btn[data-shortcut]::after {
+#bookmark-container #bookmark-btn[data-shortcut]::after {
   content: attr(data-shortcut);
   position: absolute;
   left: calc(100% + 10px);
@@ -97,385 +71,205 @@
     visibility 0.18s;
 }
 
-#bookmark-container #bookmark-compact-btn[data-shortcut]:hover::after,
-#bookmark-container #bookmark-compact-btn[data-shortcut]:focus-visible::after {
+#bookmark-container #bookmark-btn[data-shortcut]:hover::after,
+#bookmark-container #bookmark-btn[data-shortcut]:focus-visible::after {
   opacity: 1;
   visibility: visible;
   transform: translateY(-50%) translateX(0);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  #bookmark-container #bookmark-compact-btn[data-shortcut]::after {
-    transition: none;
-  }
-}
-
-#bookmark-container #bookmark-compact-btn svg {
-  width: 18px;
-  height: 18px;
-  user-select: none;
-}
-
-#bookmark-container .container {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: nowrap;
-}
-
-#bookmark-container .container .bookmark-item {
-  padding: 8px;
-  border-radius: 6px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.2s ease;
-  text-decoration: none;
-}
-
-#bookmark-container .container .bookmark-item span {
-  text-align: start;
-  line-height: 1.4;
-  color: var(--bookmark-text-color);
-}
-
-/* Top level only. One long title would otherwise push the whole row along and
-   wrap the bar onto a second line, and it sits across the top of the screen
-   where there is no room to give.
-
-   Held to direct children of .container. A dropdown's items live inside
-   .bookmark-children, which is itself inside a .bookmark-folder, so the child
-   combinators step over them — they are already bounded by the menu width and
-   have their own ellipsis further down. Folder titles need naming separately
-   because the span sits a level deeper, under .folder-title. */
-#bookmark-container .container > .bookmark-item span,
-#bookmark-container .container > .bookmark-folder > .folder-title span {
-  max-width: 128px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#bookmark-container .container .bookmark-item:hover {
-  background: rgba(24, 24, 24, 0.15);
-}
-
-#bookmark-container .container .bookmark-item img {
-  width: 16px;
-  height: 16px;
-  user-select: none;
-}
-
-#bookmark-container .container .bookmark-folder {
-  position: relative;
-}
-
-#bookmark-container .container .bookmark-folder .folder-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  color: var(--bookmark-text-color);
-}
-
-#bookmark-container .container .bookmark-folder .bookmark-children {
-  position: absolute;
-  top: 100%;
-  left: 0px;
-  padding: 8px;
-  border-radius: 16px;
-  width: 244px;
-  z-index: 3;
+/* ---- The grid ---- */
+/* Deliberately the same shape as .google-overview-overlay in google.css: the
+   launcher owns the whole screen while it is open, blurred over whatever
+   wallpaper is behind it, with the grid centred rather than hanging off the
+   icon that opened it. The two are not merged into one stylesheet because
+   they are two widgets a user can switch off independently. */
+body.bookmark-open #foreground {
   opacity: 0;
-  /* Keeps a closed folder's links out of the tab order — see the note on the
-     Google panel in google.css. */
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(-6px);
-  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
-  /* max-height has to cover the 8px of padding above and below and the 1px
-     border from .glass-card, or the cap worked out in JS lands short and the
-     menu still hangs off the bottom of the screen. */
-  box-sizing: border-box;
+  transition: opacity 0.25s ease, visibility 0.25s;
 }
 
-/* A folder with more links than fit on screen has to scroll. Without this it
-   runs off the bottom, and because body is overflow: hidden the page cannot be
-   scrolled to reach it — those links are simply gone. The scroll comes with the
-   cap rather than after it: max-height alone would clip the overflow and leave
-   no way to get at it. positionAndShowChildren works out the real figure from
-   the space below (or above) the folder; this is the fallback before it runs.
-
-   Still held back from any menu containing a sub-folder. Setting overflow on
-   one axis forces the other to compute to auto rather than stay visible, so a
-   scrolling menu clips its own flyouts — measured at 11px of visible width on
-   a 262px flyout. position: fixed does not rescue it either: .glass-card
-   carries backdrop-filter, and that makes every menu the containing block for
-   its own positioned descendants, so a fixed flyout stays anchored inside the
-   box it was trying to escape. Fixing the two cases at once needs the scroll
-   moved onto an inner wrapper that is not the flyout's containing block. */
-#bookmark-container
-  .container
-  .bookmark-folder
-  .bookmark-children:not(:has(.bookmark-folder)) {
-  max-height: calc(100vh - 72px);
-  overflow-y: auto;
-}
-
-#bookmark-container
-  .container
-  .bookmark-folder
-  .bookmark-children
-  .bookmark-folder
-  .bookmark-children {
-  top: 0;
-  left: calc(100% + 8px);
-}
-
-/* Thinner than the 6px in style.css: these menus are narrow and the bar sits
-   hard against the link text.
-
-   The two auto values are what make the width below do anything. style.css
-   sets scrollbar-width and scrollbar-color on * for Firefox, and since Chrome
-   121 those standard properties are honoured natively — and an element that
-   has them set ignores ::-webkit-scrollbar completely. So the whole webkit
-   block in style.css is already dead in current Chrome, and its `thin` renders
-   at 12px here. Standing the standard properties down for this one element
-   hands control back to the pseudo-element, which is the only way to ask for
-   an exact pixel width. Colours come from the global thumb and track rules.
-
-   Firefox takes no pixel value at all; auto there means a normal-width bar,
-   which is the tradeoff for the menus being right. */
-#bookmark-container .container .bookmark-folder .bookmark-children {
-  scrollbar-width: auto;
-  scrollbar-color: auto;
-}
-
-#bookmark-container
-  .container
-  .bookmark-folder
-  .bookmark-children::-webkit-scrollbar {
-  width: 4px;
-}
-
-#bookmark-container
-  .container.other-bookmarks
-  .bookmark-folder
-  .bookmark-children {
-  left: unset;
-  right: 0px;
-}
-
-#bookmark-container .container .bookmark-folder > .bookmark-children.show {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0);
-}
-
-#bookmark-container
-  .container
-  .bookmark-folder
-  .bookmark-children
-  .bookmark-item {
-  margin: 0;
-  overflow: hidden;
-}
-
-#bookmark-container
-  .container
-  .bookmark-folder
-  .bookmark-children
-  .bookmark-item
-  span {
-  text-align: start;
-  line-height: 1.4;
-  color: var(--bookmark-text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#bookmark-container .container .bookmark-folder .folder-title:hover {
-  background: rgba(24, 24, 24, 0.15);
-}
-
-#bookmark-container .container .bookmark-folder .folder-title svg {
-  width: 16px;
-  height: 16px;
-  user-select: none;
-}
-
-/* The ">>" button bookmark.js shows once items stop fitting before the
-   64px gap to "Other bookmarks". Sized like a folder chip with its text
-   dropped so it reads as a peer of the items it is standing in for, not a
-   stray icon. bookmark.js toggles this element's own style.display between
-   "none" and "" to show/hide it — nothing to set here, a class rule would
-   only fight that toggle. */
-#bookmark-container .container .bookmark-folder.bookmark-overflow {
-  flex-shrink: 0;
-}
-
-#bookmark-container .container .bookmark-folder .bookmark-children > [data-bm-id] {
-  cursor: grab;
-}
-
-#bookmark-container .container .bookmark-folder .bookmark-children > [data-bm-id]:active {
-  cursor: grabbing;
-}
-
-#bookmark-container .container .bookmark-folder .bookmark-children .bm-dragging {
-  opacity: 0.4;
-  outline: 2px dashed rgba(200, 200, 200, 0.45);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-#bookmark-container .container .bookmark-folder.bm-drop-target > .folder-title {
-  background: rgba(255, 255, 255, 0.12);
-  outline: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-/* ---- Compact View's sidebar ---- */
-/* The bar's own dropdowns are hover flyouts anchored to each item — there is
-   nothing for one to hang off once the bar is a single icon. This is the
-   same tree instead drawn as a plain scrollable list, <details> standing in
-   for the flyout's open/close with no JS of its own needed for it.
-
-   Opens from the right, same edge as the settings and shortcuts sidebars,
-   rather than out from under the icon on the left. */
-.bookmark-sidebar-overlay {
+.bookmark-overview-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  justify-content: flex-end;
   z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   transition: opacity 0.25s ease;
 }
 
-.bookmark-sidebar-overlay:not(.show) {
+/* .hidden only arrives once the fade finishes, so without this the overlay
+   keeps swallowing clicks on the page underneath for 250ms after it starts
+   closing — same timing as the console and Google overlays. */
+.bookmark-overview-overlay:not(.show) {
   pointer-events: none;
 }
 
-/* .hidden lands 250ms after the fade starts, by which time opacity is
-   already 0 — same timing as the settings sidebar. */
-.bookmark-sidebar-overlay.hidden {
+.bookmark-overview-overlay.hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
 }
 
-#bookmark-sidebar {
-  width: 320px;
-  max-width: calc(100% - 24px);
-  height: calc(100% - 42px);
-  padding: 20px;
+.bookmark-overview {
   display: flex;
   flex-direction: column;
-  transform: translateX(100%);
-  transition: transform 0.3s ease;
-  border-radius: 0px;
-  align-items: flex-start;
+  align-items: center;
+  gap: 20px;
+  max-width: min(880px, calc(100vw - 80px));
+  max-height: calc(100vh - 80px);
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.bookmark-sidebar-overlay.show #bookmark-sidebar {
-  transform: translateX(0);
+.bookmark-overview-overlay.show .bookmark-overview {
+  opacity: 1;
+  transform: scale(1);
 }
 
-#bookmark-sidebar h1 {
-  margin: 0 0 16px;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--bookmark-text-color);
-}
-
-.bookmark-sidebar-list {
-  width: 100%;
-  height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-
-.bookmark-sidebar-list a,
-.bookmark-sidebar-list summary {
+/* ---- Breadcrumb ---- */
+.bookmark-crumbs {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 6px;
-  border-radius: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  /* Nothing to walk back to at the top level, but the row still holds its
+     height — the grid must not jump up and down as folders are opened. */
+  min-height: 32px;
+}
+
+.bookmark-crumb {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
-  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.bookmark-crumb:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* The crumb for the folder already on screen. Disabled rather than left out,
+   so the trail always ends with where you are. */
+.bookmark-crumb:disabled {
+  cursor: default;
   color: var(--bookmark-text-color);
-  list-style: none;
+  font-weight: 600;
 }
 
-/* Chrome/Safari's own disclosure triangle, replaced by the chevron below so
-   folders read the same as the bar's own. */
-.bookmark-sidebar-list summary::-webkit-details-marker {
-  display: none;
+.bookmark-crumb-sep {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 15px;
 }
 
-.bookmark-sidebar-list a:hover,
-.bookmark-sidebar-list summary:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.bookmark-sidebar-list a img {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  user-select: none;
-}
-
-.bookmark-sidebar-list .folder-icon {
+/* ---- Tiles ---- */
+.bookmark-overview .item-container {
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 28px;
+  width: 100%;
+  overflow-y: auto;
+  padding: 12px;
 }
 
-.bookmark-sidebar-list .folder-icon svg {
-  width: 16px;
-  height: 16px;
+/* A folder tile is a <button> among <a> link tiles — border, background and
+   font reset so it matches them rather than showing native button chrome.
+   Same tile as the Google panel's, for the same reason: they are the same
+   gesture. */
+.bookmark-overview .item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 96px;
+  padding: 12px 6px;
+  border: none;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  color: var(--bookmark-text-color);
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  scale: 1;
+  transition: background 0.15s ease, scale 0.15s ease;
 }
 
-.bookmark-sidebar-list span {
-  font-size: 14px;
+.bookmark-overview .item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  scale: 1.06;
+}
+
+.bookmark-overview .item img,
+.bookmark-overview .item svg {
+  width: 40px;
+  height: 40px;
+}
+
+/* The folder mark. Stroked rather than filled so it reads as an outline
+   beside the solid favicons and is never mistaken for one. */
+.bookmark-overview .item svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.bookmark-overview .item span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--bookmark-text-color);
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 100%;
 }
 
-.bookmark-sidebar-list .bookmark-sidebar-children {
-  padding-left: 18px;
+/* ---- Dragging ---- */
+/* The tile in flight. Kept in the grid rather than hidden, because it is what
+   the other tiles are being reordered around. */
+.bookmark-overview .item.bm-dragging {
+  opacity: 0.4;
 }
 
-/* Rotates open rather than swapping icons, same idea as the settings tabs'
-   active marker: one element, driven by a state change instead of a second
-   asset. */
-.bookmark-sidebar-list summary::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-right: 2px solid var(--bookmark-text-color);
-  border-bottom: 2px solid var(--bookmark-text-color);
-  opacity: 0.6;
-  transform: rotate(-45deg);
-  transition: transform 0.15s ease;
+/* A folder the pointer is holding over: drop here to move the bookmark in,
+   or wait and the grid opens it. */
+.bookmark-overview .item.bm-drop-target {
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.18);
+  outline: 2px solid var(--accent-color, #1abc9c);
+  outline-offset: -2px;
 }
 
-.bookmark-sidebar-list details[open] > summary::before {
-  transform: rotate(45deg);
+.bookmark-empty {
+  margin: 0;
+  padding: 24px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bookmark-sidebar-overlay,
-  #bookmark-sidebar,
-  .bookmark-sidebar-list summary::before {
+  .bookmark-overview-overlay,
+  .bookmark-overview,
+  #bookmark-container #bookmark-btn[data-shortcut]::after {
     transition: none;
   }
 }
