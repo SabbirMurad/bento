@@ -564,16 +564,6 @@
             item-name="bookmark"
           >
             <div class="item">
-              <span>Show Bookmarks</span>
-              <label class="switch">
-                <input
-                  type="checkbox"
-                  data-widget-toggle="bookmark-container"
-                />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="item">
               <span>Text Color</span>
               <div class="color-input-group">
                 <input type="text" class="color-swatch" />
@@ -586,12 +576,6 @@
                 />
               </div>
             </div>
-            <div
-              class="item position"
-              content-id="bookmark-container"
-              default-horizontal="left"
-              default-vertical="top"
-            ></div>
           </div>
 
           <div
@@ -1062,6 +1046,27 @@
               content-id="todo-btn"
               default-horizontal="right"
               default-vertical="bottom"
+            ></div>
+
+            <div class="item">
+              <span>Show Bookmark Icon</span>
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  data-widget-toggle="bookmark-container"
+                  data-widget-name="bookmark"
+                />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p class="settings-note">
+              Ctrl+B still opens bookmarks with the icon hidden.
+            </p>
+            <div
+              class="item position"
+              content-id="bookmark-container"
+              default-horizontal="left"
+              default-vertical="top"
             ></div>
           </div>
 
