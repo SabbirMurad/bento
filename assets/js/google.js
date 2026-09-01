@@ -116,7 +116,7 @@ function applyGoogleIcon(img, item) {
             img.src = getFavicon(item.url);
         } else if (img.dataset.iconStage !== 'local') {
             img.dataset.iconStage = 'local';
-            img.src = 'assets/icon/web.svg';
+            img.src = letterIcon(item.name || item.url);
         }
     });
 }

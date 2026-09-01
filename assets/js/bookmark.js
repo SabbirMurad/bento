@@ -254,7 +254,7 @@ document.addEventListener('dragend', () => {
 function fillBookmarkLink(item, node) {
     const icon = document.createElement('img');
     icon.alt = '';
-    applyLinkIcon(icon, node.url);
+    applyLinkIcon(icon, node.url, node.title);
 
     const label = document.createElement('span');
     label.textContent = node.title || node.url;

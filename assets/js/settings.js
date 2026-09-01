@@ -1185,7 +1185,7 @@ function renderDropdown() {
             // into an innerHTML string.
             el.innerHTML =
                 '<img alt=""><span class="history-title"></span><span class="history-url"></span>';
-            applyLinkIcon(el.querySelector('img'), url);
+            applyLinkIcon(el.querySelector('img'), url, title);
             el.querySelector('.history-title').textContent = title || url;
             el.querySelector('.history-url').textContent = url;
             el.addEventListener('mousedown', e => {
