@@ -918,7 +918,46 @@ function appendConsoleText(parent, text) {
     if (last < text.length) parent.append(text.slice(last));
 }
 
-function printConsoleLine(text, kind = 'output') {
+// ---------------------------
+// Typing the answer out
+// ---------------------------
+// Output arrives a few characters at a time rather than all at once, so a
+// reply reads as something being said back rather than a block appearing.
+//
+// The budget covers the whole burst, not each line. `help` is some two
+// thousand characters across forty-odd lines; a fixed per-character speed
+// would make it a twenty-second wait. Sharing one budget means a short answer
+// types slowly and a long one streams quickly, and both are done in about the
+// time it takes to look up — which is how a chatbot behaves too.
+const CONSOLE_TYPE_TICK_MS = 12;
+const CONSOLE_TYPE_BUDGET_MS = 700;
+
+const consoleTypeQueue = [];
+let consoleTypeTimer = null;
+
+// The line currently being filled in, and how much of it is on screen.
+let typingLine = null;
+let typingItem = null;
+let typingShown = 0;
+
+// The burst is everything printed before the typing catches up: one line or
+// forty. It is measured as a whole so the pace can be a straight ramp from
+// nothing to all of it across CONSOLE_TYPE_BUDGET_MS — spending a share of
+// what is *left* each tick instead only ever approaches the end, and turned
+// help into three seconds of trailing off.
+let burstStartedAt = 0;
+let burstTotal = 0;
+let burstShown = 0;
+
+function consoleIsTyping() {
+    return !!typingLine || consoleTypeQueue.length > 0;
+}
+
+function scrollConsoleToEnd() {
+    consoleOutput.scrollTop = consoleOutput.scrollHeight;
+}
+
+function newConsoleLine(kind) {
     const line = document.createElement('div');
     line.className = `console-line ${kind}`;
 
@@ -926,16 +965,121 @@ function printConsoleLine(text, kind = 'output') {
         const prompt = document.createElement('span');
         prompt.className = 'prompt';
         prompt.textContent = `${CONSOLE_PROMPT} `;
-        line.append(prompt, document.createTextNode(text));
-    } else {
-        appendConsoleText(line, text);
+        line.appendChild(prompt);
     }
 
-    consoleOutput.appendChild(line);
-    consoleOutput.scrollTop = consoleOutput.scrollHeight;
+    return line;
+}
+
+// Rebuilt from the prefix each tick rather than appended to, because
+// appendConsoleText turns a URL into a link and half a URL is not one yet —
+// growing a text node would leave the finished address as plain text.
+function fillConsoleLine(line, text, kind) {
+    if (kind === 'command') {
+        const prompt = line.querySelector('.prompt');
+        line.replaceChildren(prompt, document.createTextNode(text));
+        return;
+    }
+
+    line.replaceChildren();
+    appendConsoleText(line, text);
+}
+
+function finishTypingLine() {
+    if (typingLine) typingLine.classList.remove('typing');
+    typingLine = null;
+    typingItem = null;
+    typingShown = 0;
+}
+
+// How much of the burst should be on screen by now: a straight ramp against
+// the clock, not against how many times this has run. Both matter. Against the
+// clock, a background tab — where timers are clamped to a second — finishes the
+// whole burst on its first tick instead of typing for a minute to nobody and
+// still going when the tab is looked at again. Against the burst rather than
+// each line, forty lines take the same half-second one line does, streaming
+// faster rather than lasting forty times as long.
+function typeConsoleTick() {
+    const progress = Math.min(1, (performance.now() - burstStartedAt) / CONSOLE_TYPE_BUDGET_MS);
+    const target = Math.ceil(burstTotal * progress);
+
+    // At least one character, so a tick is never a no-op and the caret is
+    // always somewhere new.
+    let budget = Math.max(1, target - burstShown);
+
+    while (budget > 0) {
+        if (!typingItem) {
+            typingItem = consoleTypeQueue.shift();
+            if (!typingItem) break;
+
+            typingShown = 0;
+            typingLine = newConsoleLine(typingItem.kind);
+            typingLine.classList.add('typing');
+            consoleOutput.appendChild(typingLine);
+        }
+
+        const take = Math.min(budget, typingItem.text.length - typingShown);
+        typingShown += take;
+        burstShown += take;
+        budget -= take;
+
+        fillConsoleLine(typingLine, typingItem.text.slice(0, typingShown), typingItem.kind);
+
+        if (typingShown < typingItem.text.length) break;
+        finishTypingLine();
+    }
+
+    scrollConsoleToEnd();
+
+    if (consoleIsTyping()) {
+        consoleTypeTimer = setTimeout(typeConsoleTick, CONSOLE_TYPE_TICK_MS);
+        return;
+    }
+
+    consoleTypeTimer = null;
+    burstTotal = 0;
+    burstShown = 0;
+}
+
+function startConsoleTyping() {
+    if (consoleTypeTimer !== null || typingLine) return;
+
+    burstStartedAt = performance.now();
+    typeConsoleTick();
+}
+
+function printConsoleLine(text, kind = 'output') {
+    // The echoed command is not typed: it is already what the user typed, and
+    // playing it back to them a character at a time would only be a delay.
+    // Neither is anything printed while the page prefers reduced motion.
+    const instant = kind === 'command'
+        || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (instant) {
+        const line = newConsoleLine(kind);
+        consoleOutput.appendChild(line);
+        fillConsoleLine(line, text, kind);
+        scrollConsoleToEnd();
+        return;
+    }
+
+    // Queued rather than drawn now, so lines land in the order they were
+    // printed however long each one takes.
+    consoleTypeQueue.push({ text, kind });
+    burstTotal += text.length;
+    startConsoleTyping();
 }
 
 function clearConsole() {
+    // Whatever was still being typed, and whatever was waiting behind it. Left
+    // alone, both would go on landing in a console that had just been emptied.
+    consoleTypeQueue.length = 0;
+    clearTimeout(consoleTypeTimer);
+    consoleTypeTimer = null;
+    burstTotal = 0;
+    burstShown = 0;
+    finishTypingLine();
+
     consoleOutput.replaceChildren();
 }
 

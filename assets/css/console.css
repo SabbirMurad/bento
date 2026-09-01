@@ -148,6 +148,28 @@ body.console-open #foreground {
   content: "\00a0";
 }
 
+/* The block caret that follows the text while a line is being typed out. On
+   the line itself rather than a node of its own, because the line is rebuilt
+   from scratch on every tick — see fillConsoleLine in console.js. */
+#console-output .console-line.typing::after {
+  content: "\258f";
+  margin-left: 1px;
+  color: var(--accent-color, #1abc9c);
+  animation: console-caret 1s steps(1, end) infinite;
+}
+
+@keyframes console-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #console-output .console-line.typing::after {
+    animation: none;
+  }
+}
+
 #console-output .console-line.command {
   color: #ffffff;
   margin: 16px 0 6px;
