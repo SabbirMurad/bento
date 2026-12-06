@@ -592,6 +592,16 @@
               </div>
               <div class="item">
                 <div class="shortcuts-wrapper"></div>
+                <p class="settings-note">
+                  Drag to reorder. Edit gives a shortcut its own title, icon
+                  and group; shortcuts in the same group sit together on the
+                  page.
+                </p>
+                <span
+                  id="shortcut-status"
+                  class="settings-status"
+                  role="status"
+                ></span>
               </div>
             </div>
 
@@ -731,6 +741,34 @@
                   <input type="checkbox" id="shortcut-mono-toggle" />
                   <span class="slider"></span>
                 </label>
+              </div>
+              <div class="item">
+                <span>Show Titles</span>
+                <label class="switch">
+                  <input type="checkbox" id="shortcut-title-toggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="item">
+                <span>Show Group Names</span>
+                <label class="switch">
+                  <input type="checkbox" id="shortcut-group-toggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="item">
+                <p>Size</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="40"
+                    min="24"
+                    max="96"
+                    id="shortcut-size-slider"
+                  />
+                  <span class="range-slider__value">40</span>
+                </div>
               </div>
               <div class="item">
                 <p>Spacing</p>

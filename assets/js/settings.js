@@ -997,6 +997,8 @@ const shortcutGapSlider = document.getElementById('shortcut-gap-slider');
 
 function applyShortcutGap(gap) {
     shortcutsLayoutWrapper.style.gap = gap + 'px';
+    // Groups lay their own tiles out, and read the spacing from here.
+    shortcutsLayoutWrapper.style.setProperty('--shortcut-gap', gap + 'px');
     shortcutGapSlider.parentElement.querySelector('.range-slider__value').textContent = gap;
 }
 

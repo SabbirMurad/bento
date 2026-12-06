@@ -18,9 +18,127 @@
   max-width: none;
 }
 
+/* A shortcut is the tile and, under it, its title. The tile keeps the .item
+   class every container style below is written against; the link around it
+   is what stacks the two. */
+#shortcuts-wrapper .shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  /* Exactly as wide as its tile, whatever the title under it says: a long
+     title spills out evenly on both sides instead of pushing the neighbours
+     away, so the tiles keep the same spacing with titles on as with them off. */
+  width: var(--shortcut-size, 40px);
+  flex: none;
+  color: var(--page-text-color, #ffffff);
+  text-decoration: none;
+}
+
+#shortcuts-wrapper .shortcut-title {
+  display: none;
+  flex: none;
+  /* In a row a title may reach into the gap on either side but never across
+     it, so two titles cannot run into each other. */
+  max-width: max(var(--shortcut-size, 40px), calc(var(--shortcut-size, 40px) + var(--shortcut-gap, 24px) - 8px));
+  text-align: center;
+  font-size: clamp(11px, calc(var(--shortcut-size, 40px) * 0.28), 15px);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+#shortcuts-wrapper.show-titles .shortcut-title {
+  display: block;
+}
+
+/* In a column nothing sits beside a title, so it gets more room. */
+#shortcuts-wrapper.vertical .shortcut-title {
+  max-width: calc(var(--shortcut-size, 40px) + 40px);
+}
+
+/* With titles on, a shortcut is taller than the edit tile next to it. Hung
+   from the top, the tiles all share one line; centred, the edit tile sat
+   half a title lower than the rest. */
+#shortcuts-wrapper.show-titles:not(.vertical) {
+  align-items: flex-start;
+}
+
+/* Groups. Each one lays out its own tiles the way the wrapper would, and the
+   wrapper then spaces the groups a step further apart than the tiles inside
+   them, so a group reads as a group even with its name switched off. */
+#shortcuts-wrapper.grouped {
+  gap: calc(var(--shortcut-gap, 24px) + 18px) !important;
+}
+
+#shortcuts-wrapper .shortcut-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+#shortcuts-wrapper .shortcut-group-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--shortcut-gap, 24px);
+}
+
+#shortcuts-wrapper.vertical .shortcut-group-items {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+#shortcuts-wrapper .shortcut-group-name {
+  max-width: 160px;
+  color: var(--page-text-color, #ffffff);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.75;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+#shortcuts-wrapper .shortcut-group-name {
+  height: 13px;
+  line-height: 13px;
+}
+
+#shortcuts-wrapper .shortcut-group-name.is-blank {
+  visibility: hidden;
+}
+
+#shortcuts-wrapper.vertical .shortcut-group-name.is-blank,
+#shortcuts-wrapper.hide-group-names .shortcut-group-name {
+  display: none;
+}
+
+/* In a row, groups hang from one top line rather than centring on each other:
+   centred, a group with a name and one without sit at different heights. The
+   edit tile is pushed down by the name line (13px) and the gap under it (8px)
+   so it stays level with the other tiles. */
+#shortcuts-wrapper.grouped:not(.vertical) {
+  align-items: flex-start;
+}
+
+#shortcuts-wrapper.grouped:not(.vertical):not(.hide-group-names) > .add-more {
+  margin-top: 21px;
+}
+
 #shortcuts-wrapper .item {
-  width: 40px;
-  height: 40px;
+  width: var(--shortcut-size, 40px);
+  height: var(--shortcut-size, 40px);
+  flex: none;
   padding: 0px;
   display: flex;
   align-items: center;
@@ -33,7 +151,8 @@
   transition: scale 0.2s ease;
 }
 
-#shortcuts-wrapper .item:hover {
+#shortcuts-wrapper .item:hover,
+#shortcuts-wrapper .shortcut:hover .item {
   scale: 1.08;
 }
 
@@ -170,8 +289,8 @@
    it sits in. With no tile there is nothing to crowd, and being the odd one
    out in a row of bare icons is what shows instead. */
 #shortcuts-wrapper.container-none .item.add-more img {
-  width: 24px;
-  height: 24px;
+  width: calc(var(--shortcut-size, 40px) * 0.6);
+  height: calc(var(--shortcut-size, 40px) * 0.6);
 }
 
 /* Black & White Icons. Favicons are a wall of unrelated brand colours, which
@@ -199,13 +318,16 @@
   justify-content: center;
 }
 
+/* Icons keep their share of the tile at any size: 24px in the 40px tile this
+   started as. A custom icon can be any shape, so it is fitted, not stretched. */
 #shortcuts-wrapper .item img {
-  width: 24px;
-  height: 24px;
+  width: calc(var(--shortcut-size, 40px) * 0.6);
+  height: calc(var(--shortcut-size, 40px) * 0.6);
+  object-fit: contain;
   user-select: none;
 }
 
 #shortcuts-wrapper .item.add-more img {
-  width: 18px;
-  height: 18px;
+  width: calc(var(--shortcut-size, 40px) * 0.45);
+  height: calc(var(--shortcut-size, 40px) * 0.45);
 }

@@ -1655,11 +1655,22 @@ input::-moz-focus-outer {
    the note beside where shortcuts.js adds this class. */
 #settings-sidebar .shortcuts-wrapper .shortcut-row {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: grab;
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row.editing {
+  cursor: default;
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row-main {
+  display: flex;
   align-items: center;
   gap: 10px;
 }
 
-#settings-sidebar .shortcuts-wrapper .shortcut-row > img {
+#settings-sidebar .shortcuts-wrapper .shortcut-row-main > img {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
@@ -1703,17 +1714,127 @@ input::-moz-focus-outer {
   border-radius: 3px;
 }
 
-#settings-sidebar .shortcuts-wrapper .item span {
+#settings-sidebar .shortcuts-wrapper .shortcut-row-text {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 1px;
   text-align: left;
-  color: rgba(255, 255, 255, 0.85);
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row-text span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row-url {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row-group {
+  flex: none;
+  max-width: 110px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.22);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row-edit {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: none;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+#settings-sidebar .shortcuts-wrapper .shortcut-row-edit:hover,
+#settings-sidebar .shortcuts-wrapper .shortcut-row-edit:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.4);
+  outline: none;
+}
+
+/* The editor that opens under a row: title, group and icon for that one
+   shortcut. Indented to line up with the row's card, past the drag handle. */
+#settings-sidebar .shortcut-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-left: 24px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+#settings-sidebar .shortcut-field {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+  text-align: left;
+}
+
+#settings-sidebar .shortcut-editor input[type="text"],
+#settings-sidebar .shortcut-editor input[type="url"] {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+#settings-sidebar .shortcut-editor input:focus {
+  border-color: var(--accent-color, #1abc9c);
+}
+
+#settings-sidebar .shortcut-editor input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+#settings-sidebar .shortcut-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+#settings-sidebar .shortcut-icon-row .settings-button {
+  flex: none;
+}
+
+#settings-sidebar .shortcut-editor-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 #settings-sidebar .shortcuts-wrapper .item .close {
