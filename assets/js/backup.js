@@ -1,4 +1,4 @@
-// Export and import your setup as a file.
+// Presets and backups: the page written out as one object, and put back.
 //
 // State is spread across three stores: settings in localStorage, shortcuts and
 // bookmark order in chrome.storage.sync, and the background image or video in
@@ -43,20 +43,21 @@ function showBackupStatus(message, isError = false) {
     }, 6000);
 }
 
-async function buildBackup() {
+// A preset by default. { content: true } makes the full backup instead.
+async function buildBackup({ content = false } = {}) {
     const settings = {};
     for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         // The sync stamp describes this machine's relationship to
         // chrome.storage.sync, which means nothing on the machine restoring it.
         // The pending-preset marker is this tab's own bookkeeping, not a setting.
-        if (key !== SETTINGS_STAMP_KEY && key !== PENDING_PRESET_KEY) {
-            settings[key] = localStorage.getItem(key);
-        }
+        if (key === SETTINGS_STAMP_KEY || key === PENDING_PRESET_KEY) continue;
+        if (!content && CONTENT_SETTING_KEYS.has(key)) continue;
+        settings[key] = localStorage.getItem(key);
     }
 
-    let synced = {};
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
+    let synced;
+    if (content && typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
         synced = await chrome.storage.sync.get(null);
         // Rebuilt from `settings` on import; keeping it would just be a stale copy.
         delete synced[SETTINGS_SYNC_KEY];
@@ -75,15 +76,22 @@ async function buildBackup() {
     // same way it does for any selection that no longer resolves.
     const selectedVideoId = await getSelectedVideoId();
 
-    return {
+    const backup = {
         format: BACKUP_FORMAT,
         version: BACKUP_VERSION,
+        kind: content ? 'full' : 'look',
         exportedAt: new Date().toISOString(),
         settings,
-        synced,
         videos,
         selectedVideoId,
     };
+    // Present only in a full backup: a preset has no content to carry.
+    if (content) backup.synced = synced || {};
+    return backup;
+}
+
+function isFullBackup(backup) {
+    return Boolean(backup) && backup.kind === 'full';
 }
 
 async function restoreBackup(backup) {
@@ -97,16 +105,38 @@ async function restoreBackup(backup) {
         throw new Error('That backup was made by a newer version of Bento.');
     }
 
-    localStorage.clear();
+    const full = isFullBackup(backup);
+
+    if (full) {
+        localStorage.clear();
+    } else {
+        // A preset replaces the look and only the look. Every setting that is
+        // not content goes, so what is left afterwards is this preset and not
+        // a blend of it with whatever was here; the content settings stay
+        // exactly as they are. The keys are collected first because removing
+        // while walking localStorage by index skips entries.
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+        keys
+            .filter(key => key !== SETTINGS_STAMP_KEY && !CONTENT_SETTING_KEYS.has(key))
+            .forEach(key => localStorage.removeItem(key));
+    }
+
     Object.entries(backup.settings).forEach(([key, value]) => {
         // A file exported before a feature was removed still carries its
         // settings; importing one should not bring them back. See RETIRED_KEYS
         // in sync.js.
         if (key === SETTINGS_STAMP_KEY || RETIRED_KEYS.has(key)) return;
+        // Somebody else's content settings, in a preset made before presets
+        // stopped carrying them.
+        if (!full && CONTENT_SETTING_KEYS.has(key)) return;
         localStorage.setItem(key, String(value));
     });
 
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync && backup.synced) {
+    // Shortcuts, todos and bookmark order: only a full backup puts these back.
+    // A preset never reaches chrome.storage.sync at all, even an old one that
+    // still has its maker's shortcuts inside it.
+    if (full && typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync && backup.synced) {
         // Removed first, not just written over: set() merges, so a key the
         // backup does not carry would survive and leave the result a blend of
         // two setups rather than the one being restored. It shows up most when
@@ -156,23 +186,39 @@ async function restoreBackup(backup) {
     await pushSettings();
 }
 
+function downloadBackup(backup, name) {
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${name}-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+
+    URL.revokeObjectURL(url);
+}
+
 exportSettingsBtn.addEventListener('click', async () => {
     try {
-        const backup = await buildBackup();
-        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `bento-settings-${new Date().toISOString().slice(0, 10)}.json`;
-        link.click();
-
-        URL.revokeObjectURL(url);
-        showBackupStatus('Settings exported.');
+        downloadBackup(await buildBackup(), 'bento-preset');
+        showBackupStatus('Preset exported. It holds the look only.');
     } catch (error) {
         showBackupStatus(`Could not export: ${error.message}`, true);
     }
 });
+
+const exportFullBtn = document.getElementById('export-backup');
+
+if (exportFullBtn) {
+    exportFullBtn.addEventListener('click', async () => {
+        try {
+            downloadBackup(await buildBackup({ content: true }), 'bento-backup');
+            showBackupStatus('Full backup exported, shortcuts and todos included.');
+        } catch (error) {
+            showBackupStatus(`Could not export: ${error.message}`, true);
+        }
+    });
+}
 
 importSettingsBtn.addEventListener('click', () => importSettingsFile.click());
 
@@ -182,8 +228,22 @@ importSettingsFile.addEventListener('change', async () => {
 
     try {
         const backup = JSON.parse(await file.text());
-        await restoreBackup(backup);
-        showBackupStatus('Settings restored. Reloading…');
+
+        if (isFullBackup(backup)) {
+            // Replaces content as well, so it is not something to preview and
+            // revert: it is the deliberate "make this computer like that one".
+            await restoreBackup(backup);
+            showBackupStatus('Backup restored. Reloading…');
+        } else {
+            // A preset file gets the same keep-or-revert preview as a preset
+            // from anywhere else.
+            const name = file.name.replace(/\.json$/i, '') || 'Imported preset';
+            if (!await startPreview(backup, name)) {
+                showBackupStatus('Something else is still being applied.', true);
+                return;
+            }
+            showBackupStatus('Previewing the preset. Reloading…');
+        }
         setTimeout(() => location.reload(), 400);
     } catch (error) {
         const message = error instanceof SyntaxError ? 'That file is not valid JSON.' : error.message;
@@ -202,50 +262,21 @@ importSettingsFile.addEventListener('change', async () => {
 // applying one is that function pointed at a bundled file instead of a picked
 // one, plus a screenshot of the setup it produces.
 //
-// Both paths are spelled out rather than built from a folder name. The
-// packager can only check a reference it sees as a complete literal, so a
-// path assembled at runtime would ship unverified — and a preset that 404s
-// only once installed is exactly what that check exists to catch.
-const PRESETS = [
-    { settings: 'assets/presets/preset_1/settings.json', thumbnail: 'assets/presets/preset_1/thumbnail.webp' },
-    { settings: 'assets/presets/preset_2/settings.json', thumbnail: 'assets/presets/preset_2/thumbnail.webp' },
-    { settings: 'assets/presets/preset_3/settings.json', thumbnail: 'assets/presets/preset_3/thumbnail.webp' },
-    { settings: 'assets/presets/preset_4/settings.json', thumbnail: 'assets/presets/preset_4/thumbnail.webp' },
-    { settings: 'assets/presets/preset_5/settings.json', thumbnail: 'assets/presets/preset_5/thumbnail.webp' },
-    { settings: 'assets/presets/preset_6/settings.json', thumbnail: 'assets/presets/preset_6/thumbnail.webp' },
-];
-
-const presetGallery = document.querySelector('.preset-gallery');
-const presetStatus = document.getElementById('preset-status');
-
-let presetStatusTimer;
-
-function showPresetStatus(message, isError = false) {
-    presetStatus.textContent = message;
-    presetStatus.classList.toggle('error', isError);
-
-    clearTimeout(presetStatusTimer);
-    presetStatusTimer = setTimeout(() => {
-        presetStatus.textContent = '';
-        presetStatus.classList.remove('error');
-    }, 6000);
-}
-
 // Guards against a second one being started mid-apply — restoreBackup clears
 // localStorage partway through, so overlapping runs would race each other
-// there rather than simply queueing. Shared by both callers: a bundled preset
-// and a setup saved from setups.js end up in the same function and collide
+// there rather than simply queueing. Shared by every caller: a preset from the
+// market and one saved from setups.js end up in the same function and collide
 // just as badly.
 let applyingPreset = false;
 
 // Puts a whole backup on the page as something the next load offers to keep or
-// undo. Both the bundled presets and your own saved setups come through here —
-// the difference between them is upstream, in where the backup came from.
+// undo. Presets from the market and your own saved ones both come through
+// here — the difference between them is upstream, in where the backup came from.
 //
 // Returns false without doing anything if an apply is already running. On
 // success the caller is expected to reload: the marker written here is what the
 // load after it reads.
-async function startPreview(backup, name, { keepLabel } = {}) {
+async function startPreview(backup, name) {
     if (applyingPreset) return false;
     applyingPreset = true;
 
@@ -256,12 +287,15 @@ async function startPreview(backup, name, { keepLabel } = {}) {
         // localStorage and this needs to survive that.
         const revertTo = await buildBackup();
         closeSettings();
-        await restoreBackup(backup);
+        // Applied as a preset whatever it is: a full backup that reaches here
+        // (a saved preset from before the split, or one handed out by the
+        // market) must not bring its content along.
+        await restoreBackup({ ...backup, kind: 'look' });
 
         // The token pairs the marker with this tab; see checkPendingPreset.
         const token = crypto.randomUUID();
         localStorage.setItem(PENDING_PRESET_KEY, JSON.stringify({
-            name, revertTo, token, keepLabel, at: Date.now(),
+            name, revertTo, token, at: Date.now(),
         }));
         sessionStorage.setItem(PREVIEW_TOKEN_KEY, token);
 
@@ -272,70 +306,100 @@ async function startPreview(backup, name, { keepLabel } = {}) {
     }
 }
 
-async function applyPreset(file, name) {
-    showPresetStatus(`Applying ${name}…`);
+// ── Presets from the market ──
+//
+// A preset on the market is the same backup file an export writes; it just
+// arrives over the network instead of from a file. What is pasted is
+// either a preset's own code (BP…, enough for a free one) or that with the
+// buyer's profile code in front (BU…-BP…), which is how the server knows a
+// paid one is theirs. Nothing is signed in here: the code is sent, the preset
+// comes back, and setups.js keeps it in My Presets.
+//
+const MARKET_SITE = 'https://bentonewtab.com';
 
+const marketForm = document.getElementById('market-form');
+const marketInput = document.getElementById('market-code-input');
+const marketButton = document.getElementById('market-load');
+const marketStatus = document.getElementById('market-status');
+
+let marketStatusTimer;
+
+function showMarketStatus(message, isError = false) {
+    marketStatus.textContent = message;
+    marketStatus.classList.toggle('error', isError);
+
+    clearTimeout(marketStatusTimer);
+    marketStatusTimer = setTimeout(() => {
+        marketStatus.textContent = '';
+        marketStatus.classList.remove('error');
+    }, 9000);
+}
+
+async function loadFromMarket(code) {
+    let response;
     try {
-        const response = await fetch(file);
-        if (!response.ok) throw new Error(`${file} is missing from this build.`);
+        // Sent as plain text: the server picks the codes out of whatever was
+        // pasted, and a plain-text POST needs no preflight.
+        response = await fetch(`${MARKET_SITE}/api/v1/market/load`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: code,
+        });
+    } catch {
+        throw new Error('Could not reach the market. Check your connection.');
+    }
 
-        if (!await startPreview(await response.json(), name)) {
-            showPresetStatus('Something else is still being applied.', true);
+    let data = null;
+    try { data = await response.json(); } catch { /* not JSON */ }
+
+    if (!response.ok) {
+        throw new Error((data && data.message) || 'The market could not load that preset.');
+    }
+    if (!data || !data.preset || data.preset.format !== 'bento-backup') {
+        throw new Error('The market returned something that is not a preset.');
+    }
+    return data;
+}
+
+if (marketForm) {
+    document.querySelectorAll('[data-market-link]').forEach(link => {
+        link.href = `${MARKET_SITE}/market`;
+    });
+
+    marketForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const code = marketInput.value.trim();
+        if (!code) {
+            showMarketStatus('Paste the code from the preset\'s page first.', true);
+            marketInput.focus();
             return;
         }
 
-        showPresetStatus(`Previewing ${name}. Reloading…`);
-        setTimeout(() => location.reload(), 400);
-    } catch (error) {
-        showPresetStatus(`Could not apply ${name}: ${error.message}`, true);
-    }
-}
+        marketButton.disabled = true;
+        showMarketStatus('Loading…');
 
-function renderPresetGallery() {
-    const fragment = document.createDocumentFragment();
+        try {
+            const { preset, title } = await loadFromMarket(code);
+            // Kept before it is previewed, so it is in My Presets whether the
+            // preview is kept or reverted. The preset's own code is what tells
+            // a second load of the same one from a different preset.
+            const itemCode = (code.toUpperCase().match(/BP[A-Z0-9]{10}/) || [null])[0];
+            const name = await keepMarketPreset(preset, title, itemCode);
 
-    PRESETS.forEach((preset, index) => {
-        const name = `Preset ${index + 1}`;
+            if (!await startPreview(preset, name)) {
+                showMarketStatus('Something else is still being applied.', true);
+                return;
+            }
 
-        const item = document.createElement('div');
-        item.className = 'item';
-        // Lazy because the Presets pane starts hidden and these are full-size
-        // screenshots — nothing should be decoding five of them for a tab
-        // nobody has opened.
-        item.innerHTML = `
-            <div class="bg-wrapper">
-              <img class="thumbnail" alt="" loading="lazy" decoding="async">
-            </div>
-            <p></p>
-        `;
-        // Set rather than interpolated, same reasoning as the video gallery:
-        // nothing belongs pasted into markup that does not have to be.
-        item.querySelector('.thumbnail').src = preset.thumbnail;
-        item.querySelector('p').textContent = name;
-        item.onclick = () => applyPreset(preset.settings, name);
-
-        fragment.appendChild(item);
+            showMarketStatus(`Previewing ${name}. Reloading…`);
+            setTimeout(() => location.reload(), 400);
+        } catch (error) {
+            showMarketStatus(error.message, true);
+        } finally {
+            marketButton.disabled = false;
+        }
     });
-
-    // The tile after the last real one, rather than a sentence underneath the
-    // gallery. In the grid it reads as the space the next preset will fill,
-    // which is what the sentence was trying to say. Not an .item: that class
-    // carries the hover and the pointer cursor, and there is nothing here to
-    // click.
-    const soon = document.createElement('div');
-    soon.className = 'preset-soon';
-    soon.innerHTML = `
-        <div class="preset-soon-slot">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
-            <path d="M18.4 15.4l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/>
-          </svg>
-        </div>
-        <p>More coming soon</p>
-    `;
-    fragment.appendChild(soon);
-
-    presetGallery.replaceChildren(fragment);
 }
 
 // ---------------------------
@@ -368,7 +432,7 @@ if (presetSupportBtn) {
 // ---------------------------
 // Preset preview confirmation
 // ---------------------------
-// applyPreset already commits the preset — settings, sync, IndexedDB — the
+// startPreview already commits the preset — settings, sync, IndexedDB — the
 // moment it runs, same as import. What is missing without this section is a
 // way back out: the marker it leaves behind is what turns that commit into
 // something a person gets to approve or undo on the very next load, while the
@@ -421,13 +485,6 @@ function checkPendingPreset() {
     localStorage.setItem(PENDING_PRESET_KEY, JSON.stringify(pending));
 
     presetConfirmName.textContent = pending.name;
-
-    // A bundled preset is kept by unlocking it, and the markup says so with a
-    // padlock. A setup you saved yourself was never locked, so the same bar has
-    // to say something else — set here rather than in the markup, because one bar
-    // serves both. The padlock is a child of this button, so replacing the
-    // children is what takes it away along with the old word.
-    if (pending.keepLabel) presetConfirmKeep.replaceChildren(pending.keepLabel);
 
     document.body.classList.add('previewing-preset');
 

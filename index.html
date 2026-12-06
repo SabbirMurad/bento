@@ -250,7 +250,8 @@
       <div id="arrange-bar" class="glass-card">
         <span
           >Drag to move — it snaps to the centre lines and to other widgets.
-          Scroll over the clock to resize it.</span
+          Drag a box over empty space to select several and move them
+          together.</span
         >
         <span id="arrange-readout" aria-live="polite"></span>
         <button id="arrange-done" type="button">Done</button>
@@ -262,12 +263,8 @@
         <button id="preset-confirm-cancel" type="button" class="secondary">
           Revert
         </button>
-        <button id="preset-confirm-keep" type="button" class="preset-unlock-btn">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-            <path d="M7 11V7a5 5 0 0 1 9.9-1" />
-          </svg>
-          Unlock
+        <button id="preset-confirm-keep" type="button" class="preset-action-btn">
+          Confirm
         </button>
       </div>
 
@@ -1204,25 +1201,75 @@
                   hidden
                 />
               </div>
-              <p class="settings-note">
-                Saves your clock, colours, positions, shortcuts, Google picks
-                and any background video added by link to a file. An uploaded
-                background video or font is not included — only the choice to
-                use it.
-              </p>
-              <span
-                id="backup-status"
-                class="settings-status"
-                role="status"
-              ></span>
             </div>
           </div>
-
           <div
             id="preset-settings-wrapper"
             class="item-wrapper"
             item-name="preset"
           >
+            <ul class="sub-tabs">
+              <li class="active" sub-tab-btn="mine">My Presets</li>
+              <li sub-tab-btn="load">Load preset</li>
+              <li sub-tab-btn="save">Save preset</li>
+              <li sub-tab-btn="file">Export &amp; Import</li>
+            </ul>
+
+            <!-- Everything you can go back to: pages you saved yourself and
+                 presets you loaded from the market, in one list. -->
+            <div class="sub-pane active" sub-pane="mine">
+              <ul id="setup-list" class="setup-list"></ul>
+              <div id="setup-empty" class="preset-empty" hidden>
+                <p class="preset-empty-title">No presets yet</p>
+                <p class="preset-empty-text">
+                  Presets you load from the market and pages you save yourself
+                  are kept here, ready to switch between.
+                </p>
+                <a
+                  class="preset-action-btn"
+                  data-market-link
+                  href="#"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Browse the market
+                </a>
+              </div>
+              <span class="settings-status setup-status" role="status"></span>
+            </div>
+
+            <div class="sub-pane" sub-pane="load">
+              <div class="item">
+                <p>Load from the market</p>
+                <form id="market-form" class="setup-save-row" novalidate>
+                  <input
+                    id="market-code-input"
+                    type="text"
+                    class="setup-name-input market-code-input"
+                    placeholder="Paste a preset code"
+                    maxlength="80"
+                    spellcheck="false"
+                    autocomplete="off"
+                    aria-label="Preset code from the Bento market"
+                  />
+                  <button id="market-load" class="settings-button" type="submit">
+                    Load
+                  </button>
+                </form>
+                <p class="settings-note">
+                  Presets made by other people, from
+                  <a data-market-link href="#" target="_blank" rel="noopener">the Bento market</a>.
+                  Copy the code from a preset's page and paste it here. You get a
+                  preview first, then keep it or revert. Either way it is added
+                  to My Presets.
+                </p>
+                <span
+                  id="market-status"
+                  class="settings-status"
+                  role="status"
+                ></span>
+              </div>
+            </div>
 
             <div class="sub-pane" sub-pane="save">
               <div class="item">
@@ -1408,51 +1455,15 @@
               <button
                 id="preset-support-btn"
                 type="button"
-                class="preset-unlock-btn"
+                class="preset-action-btn"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+                  <path
+                    d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19 16.6 12 21 12 21z"
+                  />
                 </svg>
-                Unlock
+                Support the developer
               </button>
-            </div>
-            <p class="settings-note">
-              There is no design here that you cannot do yourself for free —
-              you do not need to buy this preset section. Only buy this if
-              you want to support the development of this extension.
-            </p>
-            <div class="preset-gallery"></div>
-            <span
-              id="preset-status"
-              class="settings-status"
-              role="status"
-            ></span>
-
-            <div class="item">
-              <p>Saved Setups</p>
-              <div class="setup-save-row">
-                <input
-                  id="setup-name-input"
-                  type="text"
-                  class="setup-name-input"
-                  placeholder="Name this arrangement"
-                  maxlength="40"
-                  spellcheck="false"
-                  aria-label="Name for the setup you are about to save"
-                />
-                <button id="setup-save" class="settings-button" type="button">
-                  Save
-                </button>
-              </div>
-              <ul id="setup-list" class="setup-list"></ul>
-              <p class="settings-note">
-                Keeps the whole page — clock, colours, positions, shortcuts,
-                Google picks — under a name you can come back to. Using one asks
-                you to keep it or revert on the next load, the same way a preset
-                does. Setups stay on this machine, and an exported file does not
-                carry them.
-              </p>
               <span
                 id="author-status"
                 class="settings-status"

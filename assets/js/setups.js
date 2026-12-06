@@ -1,4 +1,4 @@
-// Setups you save yourself.
+// My Presets: pages you save yourself, and presets loaded from the market.
 //
 // A setup is a backup: the same object buildBackup() builds and restoreBackup()
 // reads, kept under a name instead of downloaded to a file. Nothing in here
@@ -20,28 +20,33 @@ const SETUP_STORE = 'setups';
 // it is a paragraph, not a label.
 const SETUP_NAME_MAX = 40;
 
-// Enough to keep a few arrangements around, few enough that the list stays
-// something you look at rather than scroll. Each one carries a whole backup, so
-// this is also what stops the store growing without end.
-const SETUP_LIMIT = 12;
+// Enough for your own arrangements and a shelf of presets from the market,
+// few enough that the list stays something you can read. Each one carries a
+// whole backup, so this is also what stops the store growing without end.
+const SETUP_LIMIT = 24;
 
 const setupNameInput = document.getElementById('setup-name-input');
 const setupSaveBtn = document.getElementById('setup-save');
 const setupList = document.getElementById('setup-list');
-const setupStatus = document.getElementById('setup-status');
+const setupEmpty = document.getElementById('setup-empty');
+// One under the list and one under the save box: whichever sub-tab is open
+// shows the message, and the other is out of sight.
+const setupStatuses = document.querySelectorAll('.setup-status');
 
 let setupStatusTimer;
 
 function showSetupStatus(message, isError = false) {
-    if (!setupStatus) return;
-
-    setupStatus.textContent = message;
-    setupStatus.classList.toggle('error', isError);
+    setupStatuses.forEach(line => {
+        line.textContent = message;
+        line.classList.toggle('error', isError);
+    });
 
     clearTimeout(setupStatusTimer);
     setupStatusTimer = setTimeout(() => {
-        setupStatus.textContent = '';
-        setupStatus.classList.remove('error');
+        setupStatuses.forEach(line => {
+            line.textContent = '';
+            line.classList.remove('error');
+        });
     }, 6000);
 }
 
@@ -130,6 +135,47 @@ async function saveSetup(name) {
     return clean;
 }
 
+// A preset that arrived from the market, kept alongside the ones saved by
+// hand. Loading the same one again (same preset code) refreshes it in place
+// rather than adding a second row. Its title is somebody else's choice, so a
+// clash with a name already in the list is settled with a number instead of
+// an error. Returns the name it ended up under.
+async function keepMarketPreset(backup, title, marketCode) {
+    const setups = await readSetups();
+    const now = Date.now();
+
+    const existing = marketCode && setups.find(setup => setup.marketCode === marketCode);
+    if (existing) {
+        await writeSetup({ ...existing, backup, savedAt: now });
+        await renderSetups();
+        return existing.name;
+    }
+
+    if (setups.length >= SETUP_LIMIT) {
+        throw new Error(`My Presets is full (${SETUP_LIMIT}). Delete one to make room.`);
+    }
+
+    const base = normalizeSetupName(title).slice(0, SETUP_NAME_MAX) || 'Market preset';
+    const taken = name => setups.some(setup => setup.name.toLowerCase() === name.toLowerCase());
+    let name = base;
+    for (let n = 2; taken(name); n++) {
+        const suffix = ` (${n})`;
+        name = base.slice(0, SETUP_NAME_MAX - suffix.length) + suffix;
+    }
+
+    await writeSetup({
+        id: crypto.randomUUID(),
+        name,
+        createdAt: now,
+        savedAt: now,
+        backup,
+        source: 'market',
+        marketCode: marketCode || null,
+    });
+    await renderSetups();
+    return name;
+}
+
 // Re-reads the page into a setup that already exists, keeping its name and its
 // place in the list. Deleting it and saving again would lose both.
 async function updateSetup(id) {
@@ -151,7 +197,7 @@ async function renameSetup(id, name) {
 // preset does — kept or reverted on the load that follows.
 async function useSetup(id) {
     const setup = await findSetupById(id);
-    const started = await startPreview(setup.backup, setup.name, { keepLabel: 'Keep' });
+    const started = await startPreview(setup.backup, setup.name);
     return started ? setup.name : null;
 }
 
@@ -272,7 +318,9 @@ function buildSetupRow(setup) {
 
     const saved = document.createElement('span');
     saved.className = 'setup-saved';
-    saved.textContent = `Saved ${formatSetupDate(setup.savedAt)}`;
+    saved.textContent = setup.source === 'market'
+        ? `From the market · ${formatSetupDate(setup.savedAt)}`
+        : `Saved ${formatSetupDate(setup.savedAt)}`;
 
     const meta = document.createElement('div');
     meta.className = 'setup-meta';
@@ -302,7 +350,10 @@ function buildSetupRow(setup) {
 
     const actions = document.createElement('div');
     actions.className = 'setup-actions';
-    actions.append(use, update, rename, setupDeleteButton(setup));
+    // No Update on a preset from the market: overwriting it with this page
+    // would leave something under its name that its maker never made.
+    if (setup.source === 'market') actions.append(use, rename, setupDeleteButton(setup));
+    else actions.append(use, update, rename, setupDeleteButton(setup));
 
     row.append(meta, actions);
     return row;
@@ -313,13 +364,10 @@ async function renderSetups() {
 
     const setups = await readSetups();
 
-    if (!setups.length) {
-        const empty = document.createElement('li');
-        empty.className = 'setup-empty';
-        empty.textContent = 'Nothing saved yet.';
-        setupList.replaceChildren(empty);
-        return;
-    }
+    // With nothing to list, the pane says what belongs here and where to
+    // find some, rather than showing an empty box.
+    if (setupEmpty) setupEmpty.hidden = setups.length > 0;
+    setupList.hidden = !setups.length;
 
     setupList.replaceChildren(...setups.map(buildSetupRow));
 }
@@ -328,7 +376,7 @@ async function handleSetupSave() {
     try {
         const saved = await saveSetup(setupNameInput.value);
         setupNameInput.value = '';
-        showSetupStatus(`Saved ${saved}.`);
+        showSetupStatus(`Saved ${saved}. It is in My Presets.`);
         await renderSetups();
     } catch (error) {
         showSetupStatus(error.message, true);

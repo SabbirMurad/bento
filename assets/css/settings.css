@@ -421,9 +421,11 @@
   text-align: left;
   /* A long tab name now truncates with an ellipsis instead of being sliced
      mid-letter by overflow: hidden on a table cell. */
+  display: flex;
+  align-items: center;
+  gap: 10px;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   transition:
     background 0.2s ease,
     color 0.2s ease;
@@ -435,25 +437,9 @@
 }
 
 #settings-sidebar .tabs > li.active {
-  background: rgba(var(--accent-rgb, 26, 188, 156), 0.14);
-  color: var(--accent-color, #1abc9c);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.55);
+  color: #ffffff;
   font-weight: 600;
-}
-
-/* Preset is the one tab that is not just a name — it needs room on the same
-   line for the icon marking it as a premium feature. */
-#settings-sidebar .tabs > li[setting-btn="preset"] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-#settings-sidebar .tabs > li .premium-icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  fill: #e0b34d;
 }
 
 /* The marker the folder-tab border used to carry, moved to the edge that
@@ -765,9 +751,17 @@
 
 #settings-sidebar .author-card {
   display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
   width: 100%;
+  box-sizing: border-box;
+  padding: 22px 24px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.32);
+  color: #ffffff;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 #settings-sidebar .author-card:hover,
@@ -859,14 +853,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
-  overflow: hidden;
-  text-align: start;
 }
 
 #settings-sidebar .author-link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   min-height: 44px;
   padding: 10px 14px;
@@ -908,13 +899,17 @@
   align-items: flex-start;
   gap: 10px;
   width: 100%;
+  box-sizing: border-box;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 #settings-sidebar .preset-support-title {
   margin: 0;
-  font-size: 34px;
+  font-size: 20px;
   font-weight: 700;
-  color: #e0b34d;
+  color: #ffffff;
 }
 
 #settings-sidebar .preset-support-text {
@@ -933,7 +928,7 @@
 /* Same filled-pill language as #arrange-bar's Done button. Not scoped to
    #settings-sidebar: the preset preview bar uses this too, and that bar lives
    outside the sidebar entirely. */
-.preset-unlock-btn {
+.preset-action-btn {
   flex: none;
   display: flex;
   align-items: center;
@@ -950,11 +945,11 @@
   transition: filter 0.2s ease;
 }
 
-.preset-unlock-btn:hover {
+.preset-action-btn:hover {
   filter: brightness(1.1);
 }
 
-.preset-unlock-btn svg {
+.preset-action-btn svg {
   width: 15px;
   height: 15px;
   fill: none;
@@ -967,42 +962,8 @@
 /* The seventh tile in a grid of six. Same footprint as a real preset so the
    row keeps its rhythm, and dashed and unlit so it never reads as one you can
    click — the whole point is that there is nothing there yet. */
-#settings-sidebar .preset-soon {
-  width: 174px;
-}
-
-#settings-sidebar .preset-soon .preset-soon-slot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 100%;
-  height: 104px;
-  border: 1px dashed rgba(255, 255, 255, 0.18);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-#settings-sidebar .preset-soon svg {
-  width: 28px;
-  height: 28px;
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.45);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* Matches the label under a real tile, a shade quieter: it names an absence,
    not a thing. */
-#settings-sidebar .preset-soon p {
-  margin: 8px 0 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.45);
-  text-align: start;
-}
-
 /* Asks whether to keep a preset once it has already been applied and the
    sidebar is out of the way. Same fixed-bar-over-the-page language as
    #arrange-bar in arrange.css: hidden and unreachable until the body class
@@ -1038,8 +999,8 @@ body.previewing-preset #preset-confirm-bar {
   white-space: nowrap;
 }
 
-/* Unlock (formerly Keep it) is .preset-unlock-btn now, the same button as
-   the Preset pane's — so only Revert needs its own base styling here. */
+/* Confirm is .preset-action-btn, the same button as the Preset pane's — so
+   only Revert needs its own base styling here. */
 #preset-confirm-bar #preset-confirm-cancel {
   border: none;
   border-radius: 8px;
@@ -1097,8 +1058,8 @@ body.previewing-preset #preset-confirm-bar {
 }
 
 #settings-sidebar .sub-tabs > li.active {
-  background: rgba(var(--accent-rgb, 26, 188, 156), 0.14);
-  color: var(--accent-color, #1abc9c);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.55);
+  color: #ffffff;
   font-weight: 600;
 }
 
@@ -1694,7 +1655,6 @@ input::-moz-focus-outer {
   display: flex;
   align-items: center;
   gap: 10px;
-  cursor: grab;
 }
 
 #settings-sidebar .shortcuts-wrapper .shortcut-row > img {
@@ -1744,7 +1704,9 @@ input::-moz-focus-outer {
 #settings-sidebar .shortcuts-wrapper .item span {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   text-align: left;
   color: rgba(255, 255, 255, 0.85);
   white-space: nowrap;
@@ -1866,3 +1828,62 @@ input::-moz-focus-outer {
     transition: none;
   }
 }
+
+/* Load from the market: the code is letters and digits, so it reads better
+   monospaced, and its link should look like one inside a dim note. */
+#settings-sidebar .market-code-input {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+
+#settings-sidebar .settings-note a {
+  color: var(--accent-color, #1abc9c);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── My Presets, when there is nothing in it ──
+   Says what the list is for and gives the one way to fill it that is not
+   already a tab away. */
+#settings-sidebar .preset-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 44px 24px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  text-align: center;
+}
+
+#settings-sidebar .preset-empty[hidden],
+#settings-sidebar .setup-list[hidden] {
+  display: none;
+}
+
+#settings-sidebar .preset-empty-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+#settings-sidebar .preset-empty-text {
+  margin: 0;
+  max-width: 380px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+#settings-sidebar .preset-empty .preset-action-btn {
+  margin-top: 8px;
+  text-decoration: none;
+}
+
+#settings-sidebar .sub-pane > .item {
+  width: 100%;
+}
+
