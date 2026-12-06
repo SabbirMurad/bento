@@ -12,6 +12,11 @@
   "host_permissions": [
     "https://suggestqueries.google.com/*"
   ],
+  "optional_host_permissions": [
+    "https://duckduckgo.com/*",
+    "https://www.bing.com/*",
+    "https://search.brave.com/*"
+  ],
   "chrome_url_overrides": {
     "newtab": "index.html"
   },

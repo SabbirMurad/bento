@@ -1020,11 +1020,11 @@ shortcutGapSlider.addEventListener('input', () => {
 // redrawn on every keystroke. Suggestions cost a network round trip, so they
 // wait for a pause in the typing — see queueSuggestions.
 //
-// This endpoint is Google's regardless of which engine Enter actually searches,
-// because there is no API that reports the browser's default provider. The
-// suggestions are Google's opinion; the search itself still goes wherever the
-// user has pointed Chrome.
-const SUGGEST_ENDPOINT = 'https://suggestqueries.google.com/complete/search?client=firefox&q=';
+// There is no API that reports the browser's default search provider, so who
+// is asked for suggestions is a setting: searchSuggestEndpoint() in
+// search-options.js answers with the chosen engine's address, or null when
+// suggestions are switched off. The search itself still goes wherever the user
+// has pointed Chrome.
 const SUGGEST_DEBOUNCE_MS = 150;
 // Ten rows is already a tall panel, so once both sources are in play the
 // budget is split evenly rather than letting either crowd the other out. An
@@ -1070,8 +1070,15 @@ function closeHistoryDropdown() {
 }
 
 // Routes through the user's chosen default search provider instead of
-// hardcoding one, per the Chrome Web Store single-purpose policy.
+// hardcoding one, per the Chrome Web Store single-purpose policy. The one
+// exception is a search that starts with a keyword the user added themselves
+// (see search-options.js): that goes to the site the keyword names.
 function runSearch(text) {
+    const keywordUrl = keywordSearchUrl(text);
+    if (keywordUrl) {
+        location.href = keywordUrl;
+        return;
+    }
     chrome.search.query({ text, disposition: 'CURRENT_TAB' });
 }
 
@@ -1085,8 +1092,11 @@ async function fetchSuggestions(query) {
     suggestAbort?.abort();
     suggestAbort = new AbortController();
 
+    const endpoint = searchSuggestEndpoint();
+    if (!endpoint) return [];
+
     try {
-        const res = await fetch(SUGGEST_ENDPOINT + encodeURIComponent(query), {
+        const res = await fetch(endpoint + encodeURIComponent(query), {
             signal: suggestAbort.signal
         });
         if (!res.ok) return [];
@@ -1327,6 +1337,16 @@ function freezeSearchBarAt(rect, width) {
 }
 
 function focusSearchBar() {
+    // Switched off in Settings, Search, Behaviour: the bar stays where it is,
+    // and only its list is told which way to open.
+    if (!searchFocusMoves()) {
+        setSearchInPlace(true);
+        return;
+    }
+    // Left over from a focus made while the bar stayed put; the centred bar
+    // always opens its list downward.
+    searchWrapper.classList.remove('drop-up');
+
     clearTimeout(searchUnfocusTimer);
 
     // Save whatever inline positioning styles are already on the element
@@ -1392,6 +1412,7 @@ function focusSearchBar() {
 }
 
 function unfocusSearchBar() {
+    setSearchInPlace(false);
     if (!savedSearchInlineStyles || !searchBarFocused) return;
     searchBarFocused = false;
     clearTimeout(searchUnfocusTimer);

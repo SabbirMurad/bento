@@ -2103,6 +2103,87 @@ input::-moz-focus-outer {
   user-select: text;
 }
 
+/* ---------------------------
+   Search keywords
+   --------------------------- */
+#settings-sidebar .keyword-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#settings-sidebar .keyword-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 13px;
+  text-align: left;
+}
+
+#settings-sidebar .keyword-row b {
+  flex: none;
+  color: #ffffff;
+  font-family: Consolas, "Cascadia Mono", Menlo, monospace;
+}
+
+#settings-sidebar .keyword-row span {
+  flex: 1;
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#settings-sidebar .keyword-form {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+#settings-sidebar .keyword-form input {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+#settings-sidebar .keyword-form input:focus {
+  border-color: var(--accent-color, #1abc9c);
+}
+
+#settings-sidebar .keyword-form input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+#settings-sidebar #search-keyword-input {
+  flex: none;
+  width: 72px;
+}
+
+#settings-sidebar #search-keyword-url {
+  flex: 1;
+}
+
+#settings-sidebar .keyword-form .settings-button {
+  flex: none;
+}
+
 /* Sidebar tab icons: drawn in the tab's own text colour, so they follow
    hover and the selected state without rules of their own. */
 #settings-sidebar .tabs > li .tab-icon {

@@ -798,6 +798,13 @@
             class="item-wrapper"
             item-name="search"
           >
+            <ul class="sub-tabs">
+              <li class="active" sub-tab-btn="look">Look</li>
+              <li sub-tab-btn="behaviour">Behaviour</li>
+              <li sub-tab-btn="keywords">Keywords</li>
+            </ul>
+
+            <div class="sub-pane active" sub-pane="look">
             <div class="item">
               <span>Show Search Bar</span>
               <label class="switch">
@@ -888,6 +895,80 @@
               content-id="search-wrapper"
               default-vertical="bottom"
             ></div>
+            </div>
+
+            <div class="sub-pane" sub-pane="behaviour">
+              <div class="item">
+                <span>Centre And Blur On Focus</span>
+                <label class="switch">
+                  <input type="checkbox" id="search-focus-toggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="item">
+                <p class="settings-note">
+                  On, the bar slides to the middle of the screen and the page
+                  blurs behind it while you type. Off, it stays where you put
+                  it.
+                </p>
+              </div>
+              <div class="item">
+                <p>Suggestions From</p>
+                <select id="search-suggest-select" class="font-select"></select>
+                <span
+                  id="search-suggest-status"
+                  class="settings-status"
+                  role="status"
+                ></span>
+                <p class="settings-note">
+                  Pick the engine Chrome searches with and the suggestions will
+                  match the results. Enter always searches with Chrome's own
+                  default engine; this only changes who is asked for
+                  suggestions while you type. Chrome asks for permission the
+                  first time you pick one other than Google.
+                </p>
+              </div>
+            </div>
+
+            <div class="sub-pane" sub-pane="keywords">
+              <div class="item">
+                <p>Search Keywords</p>
+                <ul id="search-keyword-list" class="keyword-list" hidden></ul>
+                <form id="search-keyword-form" class="keyword-form">
+                  <input
+                    id="search-keyword-input"
+                    type="text"
+                    placeholder="yt"
+                    maxlength="12"
+                    spellcheck="false"
+                    autocomplete="off"
+                    aria-label="Keyword"
+                  />
+                  <input
+                    id="search-keyword-url"
+                    type="text"
+                    placeholder="https://www.youtube.com/results?search_query=%s"
+                    maxlength="300"
+                    spellcheck="false"
+                    autocomplete="off"
+                    aria-label="Search address, with %s where the search goes"
+                  />
+                  <button class="settings-button" type="submit">Add</button>
+                </form>
+                <span
+                  id="search-keyword-status"
+                  class="settings-status"
+                  role="status"
+                ></span>
+                <p class="settings-note">
+                  A keyword sends a search straight to one site. With the one
+                  above, typing "yt lofi" opens YouTube's results for lofi.
+                  Anything that does not start with a keyword searches with
+                  Chrome's default engine, as always. Keywords stay on this
+                  computer and are not part of presets.
+                </p>
+              </div>
+            </div>
           </div>
 
           <div
@@ -1856,6 +1937,8 @@
          settings.js's own colorPicker.value = ... assignments repaint it. -->
     <script src="assets/js/colorpicker.js"></script>
     <script src="assets/js/settings.js"></script>
+    <script src="assets/js/style-controls.js"></script>
+    <script src="assets/js/search-options.js"></script>
     <!-- Ahead of bookmark.js and shortcuts.js, which is a real requirement
          and not tidiness: both draw a list of links as soon as chrome answers
          them, and applyLinkIcon needs findGoogleProduct from here to tell a

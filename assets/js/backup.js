@@ -1,11 +1,25 @@
 // Presets and backups: the page written out as one object, and put back.
 //
-// State is spread across three stores: settings in localStorage, shortcuts and
-// bookmark order in chrome.storage.sync, and the background image or video in
-// IndexedDB. A backup reaches the first two, plus the part of the third that is
-// cheap to carry: a video added by URL is just a link, so it travels with the
-// rest. An uploaded video is the file itself — that would turn a small settings
-// file into a large one, so those are left out on purpose.
+// There are two kinds, and the difference is the whole point of this file.
+//
+//   A preset ("look") is how the page looks and nothing else: colours, fonts,
+//   positions, the clock face, which widgets are on, the background. It is
+//   what My Presets keeps, what the market hands out and what Export writes.
+//   Applying one changes the look and leaves everything a person has put in
+//   the page alone: shortcuts, todos, bookmark order, Google picks.
+//
+//   A full backup is a preset plus that content. It exists for moving to
+//   another computer, is only ever made by the Full backup button, and is the
+//   only thing that restores content.
+//
+// A file says which it is in `kind`. Anything without kind: 'full' is treated
+// as a preset, whatever else it carries. That includes files and saved presets
+// made before the split, which do carry their maker's shortcuts: those are
+// ignored on the way in rather than applied.
+//
+// Where things live: settings in localStorage, content in chrome.storage.sync,
+// the background in IndexedDB. A video added by URL is just a link, so it
+// travels; an uploaded video or font is the file itself and is left out.
 
 const BACKUP_FORMAT = 'bento-backup';
 const BACKUP_VERSION = 1;

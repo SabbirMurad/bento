@@ -195,3 +195,20 @@
   text-align: right;
 }
 
+/* Focused without moving (Centre And Blur On Focus switched off): lifted above
+   its neighbours so the list is not drawn under them, and nothing else. */
+#search-wrapper.focused-in-place {
+  z-index: 950;
+}
+
+/* A bar in the lower half of the screen opens its list upward. */
+#search-wrapper.drop-up #search-history-dropdown {
+  top: auto;
+  bottom: calc(100% + 14px);
+  flex-direction: column-reverse;
+  transform: translateY(6px);
+}
+
+#search-wrapper.drop-up #search-history-dropdown.open {
+  transform: translateY(0);
+}
