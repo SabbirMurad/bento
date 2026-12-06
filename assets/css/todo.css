@@ -267,8 +267,8 @@
 }
 
 /* The flag is the priority indicator — no separate stripe or dot, so there
-   is only the one thing on the row to read as "priority". A click cycles it
-   rather than opening a list. Only the flag itself carries the priority
+   is only the one thing on the row to read as "priority". The pill holds a
+   dropdown to pick a different one. Only the flag itself carries the priority
    colour; the pill and its label stay the same neutral tone every other
    badge on the row uses, so the colour reads as a signal instead of
    fighting the glass background for contrast. */
@@ -277,15 +277,34 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 8px;
-  border: none;
+  padding: 0 4px 0 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+/* The select is the pill's text: no box of its own, just the label and the
+   browser's arrow, so the pill still reads as one control. */
+.todo-priority-flag select {
+  padding: 4px 0;
+  border: none;
+  outline: none;
+  background: transparent;
   color: #ffffff;
+  font: inherit;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease;
+}
+
+.todo-priority-flag select option {
+  color: #111;
+}
+
+.todo-priority-flag:focus-within {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 1.5px var(--accent-color, #1abc9c);
 }
 
 .todo-priority-flag:hover {

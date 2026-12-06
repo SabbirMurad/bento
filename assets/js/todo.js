@@ -74,13 +74,6 @@ function normalizePriority(raw) {
     return match;
 }
 
-// What the flag on each row cycles through on click: high -> medium -> low
-// -> high, the same order TODO_PRIORITIES is already sorted in.
-function nextPriority(current) {
-    const i = TODO_PRIORITIES.indexOf(current);
-    return TODO_PRIORITIES[(i + 1) % TODO_PRIORITIES.length];
-}
-
 // ---------------------------
 // Mutating helpers — shared by the sidebar and the console, so a change made
 // one way is a change made both ways.
@@ -152,18 +145,26 @@ function buildTodoRow(todo, number) {
     text.className = 'todo-text';
     text.textContent = todo.text;
 
-    // A flag rather than a dropdown: the colour already says which priority
-    // it is, so the click target can just cycle to the next one instead of
-    // opening a list to pick from.
-    const priority = document.createElement('button');
-    priority.type = 'button';
+    // A dropdown inside the flag pill. It used to be a button that cycled to
+    // the next priority on each click, which meant going from high to low
+    // took two clicks and a re-sort of the list in between — the row moved
+    // out from under the pointer after the first. Picking from a list is one
+    // choice and one re-sort. A label rather than a div, so a click on the
+    // flag itself lands on the select too.
+    const priority = document.createElement('label');
     priority.className = 'todo-priority-flag';
-    priority.setAttribute('aria-label', `Priority: ${TODO_PRIORITY_LABEL[todo.priority]}. Click to change.`);
     priority.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 21V4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 4h12l-4 4 4 4H6z" fill="currentColor"/></svg>';
-    const priorityLabel = document.createElement('span');
-    priorityLabel.textContent = TODO_PRIORITY_LABEL[todo.priority];
-    priority.appendChild(priorityLabel);
-    priority.addEventListener('click', () => setTodoPriorityById(todo.id, nextPriority(todo.priority)));
+    const prioritySelect = document.createElement('select');
+    prioritySelect.setAttribute('aria-label', `Priority of: ${todo.text}`);
+    TODO_PRIORITIES.forEach(level => {
+        const option = document.createElement('option');
+        option.value = level;
+        option.textContent = TODO_PRIORITY_LABEL[level];
+        prioritySelect.appendChild(option);
+    });
+    prioritySelect.value = todo.priority;
+    prioritySelect.addEventListener('change', () => setTodoPriorityById(todo.id, prioritySelect.value));
+    priority.appendChild(prioritySelect);
 
     // A button like the check and the flag beside it rather than a bare <img>
     // with a click handler, so it is not the one control on the row that
