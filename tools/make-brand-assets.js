@@ -214,3 +214,75 @@ for (const size of [16, 32, 48, 128]) {
     fs.writeFileSync(path.join(ICONS, `icon${size}.png`), png);
     console.log(`wrote assets/favicon/icon${size}.png (${png.length} bytes)`);
 }
+
+// ---------------------------------------------------------------- profile
+// A square picture for places that show the mark as an avatar — a Patreon
+// page, a store listing. Those crop to a circle, which would cut the corners
+// off a full-bleed mark, so here it sits small in the middle of a dark plate
+// with empty space all round it. The tiles are white rather than the mid grey
+// the extension icons use: the plate is always dark, so there is no light
+// surface for white to vanish against.
+const PROFILE_MARK = 0.46; // the mark's share of the canvas; under 0.707 clears the circle
+
+function profileSvg(s) {
+    const mark = s * PROFILE_MARK;
+    const origin = (s - mark) / 2;
+    const m = markTiles(mark);
+
+    const rect = t =>
+        `  <rect x="${(origin + t.x).toFixed(2)}" y="${(origin + t.y).toFixed(2)}" width="${t.w.toFixed(2)}" height="${t.h.toFixed(2)}" rx="${m.r.toFixed(2)}" fill="${t.fill}"/>`;
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
+  <rect width="${s}" height="${s}" fill="${SLATE}"/>
+${m.tiles.map(rect).join('\n')}
+</svg>
+`;
+}
+
+function rasteriseProfile(s) {
+    const mark = s * PROFILE_MARK;
+    const origin = (s - mark) / 2;
+    const m = markTiles(mark);
+    const layers = m.tiles.map(t => ({
+        shape: { ...t, x: origin + t.x, y: origin + t.y },
+        rgb: hexToRgb(t.fill),
+    }));
+    const plate = hexToRgb(SLATE);
+
+    const px = Buffer.alloc(s * s * 4);
+
+    for (let y = 0; y < s; y++) {
+        for (let x = 0; x < s; x++) {
+            let rgb = plate;
+
+            // The tiles never overlap, so at most one covers any pixel.
+            for (const layer of layers) {
+                const t = layer.shape;
+                if (x + 1 < t.x || x > t.x + t.w || y + 1 < t.y || y > t.y + t.h) continue;
+
+                let hits = 0;
+                for (let sy = 0; sy < SS; sy++) {
+                    for (let sx = 0; sx < SS; sx++) {
+                        if (insideRoundRect(x + (sx + 0.5) / SS, y + (sy + 0.5) / SS, t, m.r)) hits++;
+                    }
+                }
+                const a = hits / (SS * SS);
+                rgb = plate.map((c, i) => Math.round(layer.rgb[i] * a + c * (1 - a)));
+                break;
+            }
+
+            const i = (y * s + x) * 4;
+            px[i] = rgb[0];
+            px[i + 1] = rgb[1];
+            px[i + 2] = rgb[2];
+            px[i + 3] = 255;
+        }
+    }
+
+    return px;
+}
+
+fs.writeFileSync(path.join(BRAND, 'profile.svg'), profileSvg(1024));
+const profilePng = encodePng(1024, rasteriseProfile(1024));
+fs.writeFileSync(path.join(BRAND, 'profile.png'), profilePng);
+console.log(`wrote assets/brand/profile.svg and profile.png (${profilePng.length} bytes)`);
