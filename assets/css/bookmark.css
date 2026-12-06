@@ -20,8 +20,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
-  border-radius: 8px;
+  padding: calc(var(--corner-icon-size, 18px) * 4 / 9);
+  border-radius: var(--corner-icon-radius, 8px);
   color: var(--bookmark-text-color);
   cursor: pointer;
   scale: 1;
@@ -33,8 +33,8 @@
 }
 
 #bookmark-container #bookmark-btn svg {
-  width: 18px;
-  height: 18px;
+  width: var(--corner-icon-size, 18px);
+  height: var(--corner-icon-size, 18px);
   user-select: none;
 }
 

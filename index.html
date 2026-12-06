@@ -820,6 +820,69 @@
                 <span class="range-slider__value">684</span>
               </div>
             </div>
+              <div class="item">
+                <p>Height</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="40"
+                    min="32"
+                    max="80"
+                    data-style-var="--search-height"
+                    data-unit="px"
+                  />
+                  <span class="range-slider__value">40</span>
+                </div>
+              </div>
+              <div class="item">
+                <p>Corner Radius</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="12"
+                    min="0"
+                    max="40"
+                    data-style-var="--search-radius"
+                    data-unit="px"
+                  />
+                  <span class="range-slider__value">12</span>
+                </div>
+              </div>
+              <div class="item">
+                <p>Text Size</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="14"
+                    min="12"
+                    max="28"
+                    data-style-var="--search-font-size"
+                    data-unit="px"
+                  />
+                  <span class="range-slider__value">14</span>
+                </div>
+              </div>
+            <div class="item">
+              <span>Text Color</span>
+              <div class="color-input-group">
+                <input type="text" class="color-swatch" />
+                <input
+                  type="text"
+                  class="hex-input"
+                  placeholder="#FFFFFF"
+                  maxlength="9"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+              <div class="item">
+                <button class="settings-button" type="button" data-style-reset>
+                  Reset these to default
+                </button>
+              </div>
             <div
               class="item position"
               content-id="search-wrapper"
@@ -960,6 +1023,28 @@
           </div>
 
           <div id="todo-settings-wrapper" class="item-wrapper" item-name="todo">
+              <div class="item">
+                <p>Panel Width</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="380"
+                    min="280"
+                    max="640"
+                    data-style-var="--todo-panel-width"
+                    data-unit="px"
+                  />
+                  <span class="range-slider__value">380</span>
+                </div>
+              </div>
+            <div class="item">
+              <span>Open On The Right</span>
+              <label class="switch">
+                <input type="checkbox" id="todo-side-toggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
             <div class="item">
               <span>Text Color</span>
               <div class="color-input-group">
@@ -989,6 +1074,39 @@
             class="item-wrapper"
             item-name="buttons"
           >
+              <div class="item">
+                <p>Icon Size</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="18"
+                    min="14"
+                    max="30"
+                    data-style-var="--corner-icon-size"
+                    data-unit="px"
+                  />
+                  <span class="range-slider__value">18</span>
+                </div>
+              </div>
+              <div class="item">
+                <p>Corner Radius</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="8"
+                    min="0"
+                    max="30"
+                    data-style-var="--corner-icon-radius"
+                    data-unit="px"
+                  />
+                  <span class="range-slider__value">8</span>
+                </div>
+              </div>
+            <p class="settings-note">
+              Size and radius apply to all five corner icons.
+            </p>
             <div class="item">
               <span>Show Terminal Icon</span>
               <label class="switch">
@@ -1168,6 +1286,84 @@
                 gets a Use palette button under it, to hand it back.
               </p>
             </div>
+            </div>
+
+            <div class="sub-pane" sub-pane="glass">
+              <div class="item">
+                <p>Blur</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="6"
+                    min="0"
+                    max="30"
+                    data-style-var="--glass-blur"
+                    data-unit="px"
+                  />
+                  <span class="range-slider__value">6</span>
+                </div>
+              </div>
+              <div class="item">
+                <p>Border Opacity</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="15"
+                    min="0"
+                    max="100"
+                    data-style-var="--glass-border-opacity"
+                    data-scale="0.01"
+                  />
+                  <span class="range-slider__value">15</span>
+                </div>
+              </div>
+              <div class="item">
+                <p>Border Width</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="1"
+                    min="0"
+                    max="4"
+                    data-style-var="--glass-border-width"
+                    data-unit="px"
+                  />
+                  <span class="range-slider__value">1</span>
+                </div>
+              </div>
+              <div class="item">
+                <p>Shadow</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="8"
+                    min="0"
+                    max="60"
+                    data-style-var="--glass-shadow-opacity"
+                    data-scale="0.01"
+                  />
+                  <span class="range-slider__value">8</span>
+                </div>
+              </div>
+              <div class="item">
+                <p class="settings-note">
+                  These apply to every glass surface on the page: shortcut
+                  tiles, the search bar, corner icons, todo cards. The tint is
+                  Glass Color, under Theme.
+                </p>
+              </div>
+              <div class="item">
+                <button class="settings-button" type="button" data-style-reset>
+                  Reset these to default
+                </button>
+              </div>
+            </div>
+
+            <div class="sub-pane" sub-pane="page">
             <div class="item">
               <p>Page Font</p>
               <select
@@ -1200,6 +1396,9 @@
                 role="status"
               ></span>
             </div>
+            </div>
+
+            <div class="sub-pane" sub-pane="layout">
             <div class="item">
               <p>Widget Positions</p>
               <button id="arrange-start" class="settings-button" type="button">

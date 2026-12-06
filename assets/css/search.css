@@ -10,8 +10,8 @@
      is recomputed as the width animates, so it stays centred the whole way
      rather than growing out of one side. */
   width: var(--search-rest-width, 684px);
-  height: 40px;
-  border-radius: 12px;
+  height: var(--search-height, 40px);
+  border-radius: var(--search-radius, 12px);
   align-items: center;
   /* Width alone is timed by a variable, held at 0s until settings.js has put
      the saved width in place. Otherwise every new tab opens with the bar
@@ -55,14 +55,14 @@
   border: none;
   outline: none;
   background: none;
-  color: white;
+  color: var(--search-text-color, #ffffff);
   /* Spelled out rather than left to the browser: form controls do not inherit
      a font family, so the value was drawing in Chrome's default control font
      while the placeholder below drew in Archivo. The ghost layer has to match
      the value character for character, which only works if both are pinned to
      the same family and the input's default 2px inline padding is gone. */
-  font-family: Archivo, Arial, sans-serif;
-  font-size: 14px;
+  font-family: var(--page-font-family);
+  font-size: var(--search-font-size, 14px);
   font-weight: 400;
   padding: 0;
   width: 100%;
@@ -73,10 +73,10 @@
 }
 
 #search-wrapper input::placeholder {
-  color: white;
-  font-size: 14px;
+  color: var(--search-text-color, #ffffff);
+  font-size: var(--search-font-size, 14px);
   font-weight: 300;
-  font-family: Archivo, Arial, sans-serif;
+  font-family: var(--page-font-family);
 }
 
 /* The dimmed tail of the top suggestion.
@@ -94,8 +94,8 @@
   pointer-events: none;
   /* pre, so a trailing space in the typed prefix still takes up its width. */
   white-space: pre;
-  font-family: Archivo, Arial, sans-serif;
-  font-size: 14px;
+  font-family: var(--page-font-family);
+  font-size: var(--search-font-size, 14px);
   font-weight: 400;
 }
 
@@ -104,7 +104,7 @@
 }
 
 #search-ghost .ghost-rest {
-  color: rgba(255, 255, 255, 0.4);
+  color: color-mix(in srgb, var(--search-text-color, #ffffff) 40%, transparent);
 }
 
 #search-history-dropdown {
@@ -194,3 +194,4 @@
   flex-shrink: 0;
   text-align: right;
 }
+

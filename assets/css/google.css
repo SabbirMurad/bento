@@ -10,11 +10,11 @@
    in step by hand. */
 #google-wrapper #icon-container {
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--corner-icon-radius, 8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  padding: calc(var(--corner-icon-size, 18px) * 4 / 9);
   color: var(--google-text-color);
   cursor: pointer;
   scale: 1;
@@ -27,8 +27,8 @@
 
 /* Same size as the bookmark bar's compact icon. */
 #google-wrapper #icon-container svg {
-  width: 18px;
-  height: 18px;
+  width: var(--corner-icon-size, 18px);
+  height: var(--corner-icon-size, 18px);
   user-select: none;
 }
 
