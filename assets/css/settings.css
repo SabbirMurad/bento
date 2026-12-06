@@ -749,80 +749,185 @@
 /* Built-in preset gallery — one click applies a whole look. Tile layout
    mirrors #settings-sidebar .available-videos below; the difference is the
    thumbnail itself, which has nothing to draw yet. */
-#settings-sidebar .preset-gallery {
+/* A screenshot of the setup the preset produces. The tint underneath is what
+   shows while it decodes — these load lazily, so there is a moment before the
+   first paint where the tile would otherwise be a blank hole. */
+/* ── Author tab ──────────────────────────────────────────────────────────
+   Who made this, where else to find them, and the one ask.
+   Everything here is a link out; nothing loads from the network until one
+   is clicked. */
+#settings-sidebar .author-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+#settings-sidebar .author-card {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
   width: 100%;
 }
 
-#settings-sidebar .preset-gallery .item {
-  width: 174px;
-  cursor: pointer;
+#settings-sidebar .author-card:hover,
+#settings-sidebar .author-card:focus-visible {
+  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.7);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.12);
+  outline: none;
 }
 
-#settings-sidebar .preset-gallery .item .bg-wrapper {
-  width: 100%;
-  height: 104px;
+#settings-sidebar .author-logo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  fill: #ffffff;
 }
 
-/* A screenshot of the setup the preset produces. The tint underneath is what
-   shows while it decodes — these load lazily, so there is a moment before the
-   first paint where the tile would otherwise be a blank hole. */
-#settings-sidebar .preset-gallery .item .thumbnail {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  object-fit: cover;
-  box-sizing: border-box;
-  transition: border-color 0.2s ease;
+#settings-sidebar .author-card-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
-#settings-sidebar .preset-gallery .item:hover .thumbnail {
-  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.5);
+#settings-sidebar .author-card-text b {
+  font-size: 20px;
+  font-weight: 700;
 }
 
-#settings-sidebar .preset-gallery .item p {
+#settings-sidebar .author-card-text span {
   font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+#settings-sidebar .author-card-text i {
+  margin-top: 2px;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  color: rgba(var(--accent-rgb, 26, 188, 156), 0.95);
+}
+
+#settings-sidebar .author-arrow {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+#settings-sidebar .author-link > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+#settings-sidebar .author-link b {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+#settings-sidebar .author-link svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#settings-sidebar .author-link svg.is-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+#settings-sidebar .author-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   width: 100%;
   overflow: hidden;
   text-align: start;
 }
 
-/* The premium icon on the tab already says this costs something; what is
-   below the gallery is the honest reason why — a fixed, one-time price for
-   people who want to support the extension, not a paywall on the presets
-   themselves. */
-#settings-sidebar .preset-price-row {
+#settings-sidebar .author-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 10px;
-  /* .item-wrapper's align-items: flex-start leaves flex children at their
-     content width otherwise, which put this row's far edge wherever "Only,
-     One time purchase" happened to end rather than the pane's actual edge. */
+  min-height: 44px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#settings-sidebar .author-link > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#settings-sidebar .author-link:hover,
+#settings-sidebar .author-link:focus-visible {
+  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.7);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.12);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #settings-sidebar .author-card,
+  #settings-sidebar .author-link {
+    transition: none;
+  }
+}
+
+/* The one ask in the extension: a few words and a button at the foot of the
+   Author tab. Set larger than a settings note on purpose — a note is an aside
+   to a control, and this is its own thing. */
+#settings-sidebar .preset-support {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   width: 100%;
 }
 
-#settings-sidebar .preset-price {
+#settings-sidebar .preset-support-title {
   margin: 0;
   font-size: 34px;
   font-weight: 700;
   color: #e0b34d;
 }
 
-#settings-sidebar .preset-price span {
-  margin-left: 8px;
-  font-size: 13px;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.5);
+#settings-sidebar .preset-support-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+#settings-sidebar .preset-support .preset-action-btn {
+  margin-top: 4px;
+  padding: 12px 24px;
+  font-size: 15px;
 }
 
 /* Same filled-pill language as #arrange-bar's Done button. Not scoped to

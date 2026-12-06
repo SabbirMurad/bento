@@ -338,7 +338,32 @@ function renderPresetGallery() {
     presetGallery.replaceChildren(fragment);
 }
 
-if (presetGallery) renderPresetGallery();
+// ---------------------------
+// Support the developer
+// ---------------------------
+// Where the button at the bottom of the Author tab goes. If this is ever
+// emptied, the button says so rather than opening nothing.
+const DONATE_URL = 'https://www.patreon.com/c/Sabbir2705';
+
+const presetSupportBtn = document.getElementById('preset-support-btn');
+
+if (presetSupportBtn) {
+    presetSupportBtn.addEventListener('click', () => {
+        if (!DONATE_URL) {
+            // Its own line under the button: the preset status sits in
+            // another tab now, where nobody would see it.
+            const note = document.getElementById('author-status');
+            if (note) {
+                note.textContent = 'No donation page has been set up yet.';
+                note.classList.add('error');
+            }
+            return;
+        }
+        // noopener: the page being opened has no business holding a handle on
+        // this one.
+        window.open(DONATE_URL, '_blank', 'noopener');
+    });
+}
 
 // ---------------------------
 // Preset preview confirmation
