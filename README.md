@@ -75,9 +75,10 @@ and `bottom`.
 
 **Positions are stored as percentages.** The number boxes and the drag both
 work in pixels, but `setAxis` converts on the way into the inline style and
-`localStorage`, so a layout arranged on one screen still means the same thing
-on a bigger one — which matters because `sync.js` copies it to every machine on
-the account. A position saved by an older version is in pixels; `loadPosition`
+`localStorage`, so a widget keeps its place as the window is resized. Widgets
+are a fixed size, though, so a layout still only fits the screen it was arranged
+on — which is why positions do not sync (see Permissions and storage below).
+A position saved by an older version is in pixels; `loadPosition`
 converts it against the current window the first time it reads it and writes
 the result back.
 
@@ -132,12 +133,14 @@ Three, each for one visible thing:
 - `history` — suggestions in the search bar
 - `storage` — shortcuts and bookmark order
 
-Settings live in `localStorage`, and `sync.js` mirrors them into
-`chrome.storage.sync` (skipping the push if a snapshot would exceed the 8KB
-chrome.storage.sync allows for one item); shortcuts and bookmark order live in
-`chrome.storage.sync` directly. The background video lives in IndexedDB and
-does not sync — a fresh machine gets everything else but has to have its
-background set again.
+Settings live in `localStorage`. Only content follows you between machines:
+shortcuts, todos and bookmark order live in `chrome.storage.sync` directly, and
+`sync.js` mirrors the Google services you picked into it (the keys in
+`SYNCED_KEYS`). Everything about how the page looks — positions, sizes,
+colours, the clock face, fonts, which widgets are on, the background — stays on
+the machine it was set on, because a layout arranged for one window does not
+fit another. Export and import, or a saved setup, is how to carry a look across
+deliberately.
 
 Site icons come from Google's public favicon service and the page fonts from
 Google Fonts. There is no account, no analytics and no server.

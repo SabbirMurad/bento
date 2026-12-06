@@ -315,10 +315,11 @@ document.querySelectorAll('#settings-sidebar .item.position').forEach(panel => {
 // Positions are percentages
 // ---------------------------
 // A widget is stored as a percentage of the box it is measured in, not as a
-// pixel offset. sync.js copies these settings to every machine on the account,
-// so a page arranged on a laptop opens on a 27" monitor without anyone asking
-// for it — and a widget left 40px from an edge that has since moved 600px is
-// not where it was put. A percentage survives the trip; a pixel does not.
+// pixel offset, so it keeps its place as the window on this machine changes
+// size. That is as far as it goes: the widgets themselves are a fixed size, so
+// a percentage does not make a layout fit a different screen, which is why
+// sync.js leaves positions on the machine they were arranged on. A backup or a
+// setup can still carry one to another window, where it will want a nudge.
 //
 // The element gets the percentage in its inline style, rather than a pixel
 // figure worked out from it here, so the browser re-resolves it while the
@@ -344,8 +345,7 @@ function positionBasis(el) {
 }
 
 // Three decimals is a tenth of a pixel across a 4K screen — past the point
-// anyone can see, and short enough to keep float noise out of the snapshot
-// that sync.js pushes.
+// anyone can see, and short enough to keep float noise out of what is stored.
 function toPercent(px, basis) {
     if (!basis) return '0%';
     return `${Math.round((px / basis) * 100000) / 1000}%`;
@@ -422,10 +422,10 @@ document.querySelectorAll('#settings-sidebar .item.position').forEach(positionCo
         // Pixel copies of the two number boxes. Nothing here reads them any
         // more — loadPosition works the boxes out from the percentages above.
         // They are still written because an install still on the pixel version
-        // reads them, and sync means both versions can be live on one account
-        // at once: that install takes the percentage for the inline style,
-        // which CSS resolves perfectly well, and these for its number boxes.
-        // Droppable once no one is running a version that predates this.
+        // reads them if it is handed a backup made here: it takes the
+        // percentage for the inline style, which CSS resolves perfectly well,
+        // and these for its number boxes. Droppable once no one is running a
+        // version that predates this.
         pos.leftVal = leftTextInput.value;
         pos.rightVal = rightTextInput.value;
         pos.topVal = topTextInput.value;
@@ -473,8 +473,8 @@ document.querySelectorAll('#settings-sidebar .item.position').forEach(positionCo
         const basis = positionBasis(actualContentWrapper);
 
         if (convertStoredPixels(pos, basis)) {
-            // Written straight back, so the converted form is what syncs to the
-            // other machines and what the next export carries. Left unwritten,
+            // Written straight back, so the converted form is what the next
+            // export carries. Left unwritten,
             // the pixels would sit there being re-read against whatever window
             // happened to be open — which is the whole problem, one load later.
             localStorage.setItem(contentId + '-position', JSON.stringify(pos));
@@ -681,8 +681,7 @@ function clampClockScale(value) {
 
 // Sets the scale and brings the slider and its readout along, wherever the
 // change came from. Saving is left to the caller so that the value restored on
-// load is not written straight back — sync.js pushes every localStorage write
-// out to chrome.storage.
+// load is not written straight back.
 function applyClockScale(value) {
     clockScale = clampClockScale(value);
 

@@ -1,12 +1,25 @@
-// Mirrors your settings into chrome.storage.sync, so signing into Chrome on
-// another machine brings your page with it. Shortcuts and bookmark order
-// already synced; the clock face, colours, positions, Google picks and widget
-// visibility did not, which meant a second machine got your links but a
-// factory-default page.
+// Mirrors the settings that are content into chrome.storage.sync, so signing
+// into Chrome on another machine brings them with it. Which Google services
+// you picked is the only one that needs this: shortcuts, todos and bookmark
+// order are written to chrome.storage.sync by their own files.
+//
+// Everything else — positions, sizes, colours, the clock face, fonts, which
+// widgets are on — is how the page looks, and stays on the machine it was set
+// on. It used to sync as well, and that could not work: a layout is arranged
+// for the window in front of you, and two machines with different windows
+// (a 1080p laptop at 125% scaling is 1536 wide, the same panel at 100% is
+// 1920) each kept overwriting the other with an arrangement that only fitted
+// the screen it was made on.
 //
 // Settings stay in localStorage as the working copy. Everything downstream
 // reads them synchronously while it starts, and chrome.storage.sync is async,
 // so making it the primary store would mean restructuring every read site.
+
+// The settings that follow you between machines. A setting has to be listed
+// here to sync; one that is not is per-machine.
+const SYNCED_KEYS = new Set([
+    'google-items',
+]);
 
 // Settings belonging to features that have since been taken out. Deleting one
 // locally is not enough on its own: the snapshot on another machine still
@@ -37,7 +50,7 @@ function settingsSnapshot() {
     const values = {};
     for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key !== SETTINGS_STAMP_KEY) values[key] = localStorage.getItem(key);
+        if (SYNCED_KEYS.has(key)) values[key] = localStorage.getItem(key);
     }
     return values;
 }
@@ -75,36 +88,24 @@ function schedulePush() {
     pushTimer = setTimeout(pushSettings, SETTINGS_PUSH_DELAY);
 }
 
-// Every setting in the project is written through localStorage. Patching the
-// two writers here means a setting added later syncs without anyone
-// remembering to wire it up, which a saveSetting() helper would not.
+// Every setting in the project is written through localStorage, so patching
+// the two writers here catches a synced one wherever it is saved from. Only a
+// synced key schedules a push: a colour changed on this machine is no reason
+// to stamp this machine's copy of the content as the newest.
 localStorage.setItem = (key, value) => {
     nativeSetItem(key, value);
-    if (key !== SETTINGS_STAMP_KEY) schedulePush();
+    if (SYNCED_KEYS.has(key)) schedulePush();
 };
 
 localStorage.removeItem = key => {
     nativeRemoveItem(key);
-    schedulePush();
+    if (SYNCED_KEYS.has(key)) schedulePush();
 };
 
-// Runs down here rather than beside the list, because schedulePush touches
-// pushTimer and that is only declared above this point.
-(function forgetRetiredKeys() {
-    let removedAny = false;
-
-    RETIRED_KEYS.forEach(key => {
-        if (localStorage.getItem(key) === null) return;
-        // The unpatched remover, so this does not schedule a push of its own
-        // before the pull has had its chance.
-        nativeRemoveItem(key);
-        removedAny = true;
-    });
-
-    // Worth one push: it takes the key out of the copy in chrome.storage.sync
-    // too, instead of leaving it there to be filtered on every future pull.
-    if (removedAny) schedulePush();
-})();
+// A retired key only needs taking out of this machine's localStorage. The
+// snapshot is built from SYNCED_KEYS, so it cannot carry one out again, and
+// the pull below ignores one that an older snapshot still holds.
+RETIRED_KEYS.forEach(key => nativeRemoveItem(key));
 
 (async () => {
     if (!syncStore) {
@@ -117,20 +118,27 @@ localStorage.removeItem = key => {
         const localStamp = Number(localStorage.getItem(SETTINGS_STAMP_KEY) || 0);
 
         if (stored && stored.values && stored.at > localStamp) {
+            // Only the synced keys are taken. A snapshot written by a version
+            // that still synced everything carries that machine's positions
+            // and colours too, and those are exactly what must not land here.
+            let changed = false;
             Object.entries(stored.values).forEach(([key, value]) => {
-                if (RETIRED_KEYS.has(key)) return;
+                if (!SYNCED_KEYS.has(key) || localStorage.getItem(key) === value) return;
                 nativeSetItem(key, value);
+                changed = true;
             });
             nativeSetItem(SETTINGS_STAMP_KEY, String(stored.at));
 
             // The page has already read localStorage and drawn itself by now,
             // and there is no way to hand it a new set of values afterwards.
             // Reloading is the honest option; it only happens when another
-            // machine actually saved something newer, and the stamp written
-            // above stops it happening twice.
-            resolvePull();
-            location.reload();
-            return;
+            // machine actually saved something different, and the stamp
+            // written above stops it happening twice.
+            if (changed) {
+                resolvePull();
+                location.reload();
+                return;
+            }
         }
     } catch (error) {
         console.warn('[bento] could not read synced settings:', error.message);
