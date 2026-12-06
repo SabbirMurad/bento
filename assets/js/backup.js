@@ -99,7 +99,7 @@ async function buildBackup({ content = false } = {}) {
     const allVideos = await loadAllVideos();
     const videos = allVideos
         .filter(video => video.type === 'url')
-        .map(({ id, type, name, videoSrc, createdAt }) => ({ id, type, name, videoSrc, createdAt }));
+        .map(({ id, type, kind, name, videoSrc, createdAt }) => ({ id, type, kind, name, videoSrc, createdAt }));
 
     // Recorded even when it points at a preset or an upload that will not come
     // along for the ride — restoreBackup only acts on it when it resolves to
@@ -197,6 +197,9 @@ async function restoreBackup(backup) {
             store.put({
                 id: video.id,
                 type: 'url',
+                // A picture or a video. Anything else, or nothing, is a video,
+                // which is what every link was before pictures existed.
+                kind: video.kind === 'image' ? 'image' : 'video',
                 name: video.name || video.videoSrc,
                 videoSrc: video.videoSrc,
                 thumbnail: null,

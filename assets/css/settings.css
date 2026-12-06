@@ -2254,3 +2254,17 @@ input::-moz-focus-outer {
   background: rgba(var(--accent-rgb, 26, 188, 156), 0.25);
 }
 
+/* ---------------------------
+   Background: colour and gradient
+   --------------------------- */
+#settings-sidebar .bg-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#settings-sidebar .bg-mode-row .settings-button.selected {
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.55);
+  border-color: var(--accent-color, #1abc9c);
+  color: #ffffff;
+}

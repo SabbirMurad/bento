@@ -145,13 +145,53 @@ async function generateVideoThumbnail(file) {
     });
 }
 
+// A small still of an uploaded picture for its gallery tile, so the gallery
+// is not decoding a dozen full-size photographs to draw thumbnails.
+function generateImageThumbnail(file) {
+    return new Promise(resolve => {
+        const address = URL.createObjectURL(file);
+        const image = new Image();
+
+        image.onload = () => {
+            try {
+                const scale = Math.min(1, 480 / image.width);
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.max(1, Math.round(image.width * scale));
+                canvas.height = Math.max(1, Math.round(image.height * scale));
+                canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob(blob => resolve(blob), "image/jpeg", 0.8);
+            } catch {
+                resolve(null);
+            } finally {
+                URL.revokeObjectURL(address);
+            }
+        };
+        image.onerror = () => {
+            URL.revokeObjectURL(address);
+            resolve(null);
+        };
+        image.src = address;
+    });
+}
+
+// Despite the name, a picture as well: `kind` says which. Records written
+// before pictures existed have no kind and are videos.
 async function saveUserVideo(file) {
     const db = await openDB();
-    const thumbnail = await generateVideoThumbnail(file);
+    const kind = file.type.startsWith("image/") ? "image" : "video";
+    const thumbnail = kind === "image"
+        ? await generateImageThumbnail(file)
+        : await generateVideoThumbnail(file);
+
+    // A picture that cannot be decoded is not a background.
+    if (kind === "image" && !thumbnail) {
+        throw new Error(`${file.name} could not be read as a picture.`);
+    }
 
     const videoObj = {
         id: crypto.randomUUID(),
         type: "user",
+        kind,
         name: file.name,
         videoSrc: file,
         thumbnail,
@@ -219,6 +259,47 @@ function probeVideoUrl(url) {
     });
 }
 
+function probeImageUrl(url) {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        const timer = setTimeout(() => {
+            image.src = "";
+            reject(new Error("That link took too long to answer."));
+        }, VIDEO_URL_PROBE_MS);
+
+        image.onload = () => {
+            clearTimeout(timer);
+            if (image.naturalWidth && image.naturalHeight) resolve();
+            else reject(new Error("That link has no picture in it."));
+        };
+        image.onerror = () => {
+            clearTimeout(timer);
+            reject(new Error("Could not load that link. It has to be a direct link to a picture or a video file."));
+        };
+        image.src = url;
+    });
+}
+
+// Which of the two a link is. The ending is only a hint about which to try
+// first; what settles it is whether the thing actually loads.
+async function probeMediaUrl(parsed) {
+    const looksLikeImage = /\.(jpe?g|png|webp|gif|avif|svg|bmp)$/i.test(parsed.pathname);
+    const attempts = looksLikeImage
+        ? [["image", probeImageUrl], ["video", probeVideoUrl]]
+        : [["video", probeVideoUrl], ["image", probeImageUrl]];
+
+    let firstError;
+    for (const [kind, probe] of attempts) {
+        try {
+            await probe(parsed.href);
+            return kind;
+        } catch (error) {
+            firstError = firstError || error;
+        }
+    }
+    throw new Error("Could not load that link. It has to be a direct link to a picture or a video file.");
+}
+
 // The last path segment, which for a direct video link is the filename. Falls
 // back to the host, so something recognisable always ends up under the
 // thumbnail.
@@ -248,12 +329,13 @@ async function saveUrlVideo(rawUrl) {
     const already = existing.find(video => video.type === "url" && video.videoSrc === parsed.href);
     if (already) return already;
 
-    await probeVideoUrl(parsed.href);
+    const kind = await probeMediaUrl(parsed);
 
     const db = await openDB();
     const videoObj = {
         id: crypto.randomUUID(),
         type: "url",
+        kind,
         name: nameFromVideoUrl(parsed),
         videoSrc: parsed.href,
         // Deliberately absent. See generateVideoThumbnail: a still cannot be
@@ -298,7 +380,7 @@ async function deleteVideo(id) {
             return;
         }
 
-        document.getElementById("bg-video").removeAttribute("src");
+        showBackgroundMedia(null);
         await setSelectedVideo(null);
         markSelectedTile(null);
     }
@@ -441,7 +523,8 @@ async function renderVideoGallery() {
         // only for metadata: enough to seek to the first second and hold that
         // frame, which costs a range request rather than the download a
         // poster would have needed.
-        const fromVideo = !video.thumbnail;
+        const isImage = video.kind === "image";
+        const fromVideo = !isImage && !video.thumbnail;
 
         item.innerHTML = `
             <div class="bg-wrapper">
@@ -473,8 +556,11 @@ async function renderVideoGallery() {
         } else {
             background.addEventListener('load', hideLoader, { once: true });
             background.addEventListener('error', hideLoader, { once: true });
-            background.src = video.type === "user"
-                ? URL.createObjectURL(video.thumbnail)
+            // A picture by link is its own thumbnail; an uploaded one has a
+            // small still made when it was added.
+            if (isImage && video.type !== "user") background.src = video.videoSrc;
+            else background.src = video.type === "user"
+                ? URL.createObjectURL(video.thumbnail || video.videoSrc)
                 : video.thumbnail;
         }
 
@@ -493,7 +579,12 @@ async function renderVideoGallery() {
             });
         }
 
-        item.onclick = () => selectVideo(video);
+        // Choosing something from the library is also choosing the library
+        // over a flat colour or a gradient.
+        item.onclick = () => {
+            setBackgroundMode("media");
+            selectVideo(video);
+        };
 
         // Guards a type this build does not know about rather than throwing
         // and abandoning every video still left in the loop — the only way to
@@ -555,26 +646,51 @@ async function getSelectedVideoId() {
 }
 
 async function selectVideo(video) {
-    const videoElement = document.getElementById("bg-video");
-
-    videoElement.src =
-        video.type === "user"
-            ? URL.createObjectURL(video.videoSrc)
-            : video.videoSrc;
+    // background-modes.js puts it on screen: it knows whether this is a video
+    // or a picture, and whether a colour or gradient is showing instead.
+    showBackgroundMedia(video);
 
     await setSelectedVideo(video.id);
     markSelectedTile(video.id);
 }
 
 videoInput.addEventListener("change", async e => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const files = [...e.target.files];
+    if (!files.length) return;
 
-    const video = await saveUserVideo(file);
-    await selectVideo(video);
-    // selectVideo only moves the highlight now, and this is a video the
-    // gallery has never drawn.
+    const status = document.getElementById("bg-upload-status");
+    const failed = [];
+    let last = null;
+
+    // One after another: each is a decode and a write, and a dozen photographs
+    // at once is a lot of memory for no gain.
+    for (const file of files) {
+        if (status) status.textContent = `Adding ${file.name}…`;
+        try {
+            last = await saveUserVideo(file);
+        } catch (error) {
+            failed.push(file.name);
+        }
+    }
+
+    if (last) {
+        setBackgroundMode("media");
+        await selectVideo(last);
+    }
+    // selectVideo only moves the highlight, and these are items the gallery
+    // has never drawn.
     await renderVideoGallery();
+
+    if (status) {
+        const added = files.length - failed.length;
+        status.textContent = failed.length
+            ? `Added ${added}. Could not read: ${failed.join(", ")}.`
+            : `Added ${added} ${added === 1 ? "file" : "files"}.`;
+        status.classList.toggle("error", failed.length > 0);
+    }
+
+    // So picking the same files again still fires a change event.
+    videoInput.value = "";
 });
 
 // ---------------------------
@@ -600,6 +716,7 @@ async function addVideoByUrl() {
 
     try {
         const video = await saveUrlVideo(url);
+        setBackgroundMode("media");
         await selectVideo(video);
         // New record, so the grid really does need drawing again — unlike a
         // plain change of selection, which markSelectedTile handles.
@@ -671,7 +788,9 @@ backgroundVideo.addEventListener("play", () => {
     const selectedId = await getSelectedVideoId();
 
     const video =
-        videos.find(v => v.id === selectedId)
+        // Rotation switched on and due: the next one in line instead.
+        pickRotatedBackground(videos, selectedId)
+        || videos.find(v => v.id === selectedId)
         // Nothing chosen yet, or what was chosen was a preset that has since
         // stopped shipping and been cleared out from under it.
         || videos.find(v => v.id === presetId(DEFAULT_PRESET))

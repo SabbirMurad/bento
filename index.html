@@ -28,11 +28,13 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://api.coingecko.com https://suggestqueries.google.com;"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://api.coingecko.com https://suggestqueries.google.com https://duckduckgo.com https://www.bing.com https://search.brave.com https://bentonewtab.com;"
     />
   </head>
 
   <body>
+    <div id="bg-fill"></div>
+    <img id="bg-image" alt="" />
     <video id="bg-video" autoplay loop muted></video>
     <div id="blur-bg"></div>
     <section id="foreground">
@@ -317,8 +319,9 @@
           >
             <ul class="sub-tabs">
               <li class="active" sub-tab-btn="presets">Presets</li>
-              <li sub-tab-btn="uploads">Uploaded videos</li>
-              <li sub-tab-btn="links">Added links</li>
+              <li sub-tab-btn="uploads">Uploads</li>
+              <li sub-tab-btn="links">Links</li>
+              <li sub-tab-btn="color">Colour</li>
               <li sub-tab-btn="other">Other settings</li>
             </ul>
 
@@ -343,20 +346,34 @@
             <div class="sub-pane" sub-pane="uploads">
               <div class="available-videos" data-video-type="user"></div>
               <div class="video-selector">
-                <p>Upload Video</p>
-                <img src="assets/icon/upload.svg" alt="video-pick" />
-                <input id="videoInput" type="file" accept=".mp4" />
+                <p>Upload Files</p>
+                <img src="assets/icon/upload.svg" alt="" />
+                <input
+                  id="videoInput"
+                  type="file"
+                  accept="video/mp4,video/webm,image/*"
+                  multiple
+                />
               </div>
+              <span
+                id="bg-upload-status"
+                class="settings-status"
+                role="status"
+              ></span>
+              <p class="settings-note">
+                Pictures and videos, several at once if you like. They are
+                kept on this computer and are not part of presets.
+              </p>
             </div>
 
             <div class="sub-pane" sub-pane="links">
               <div class="available-videos" data-video-type="url"></div>
-              <p>Video URL</p>
+              <p>Picture or video URL</p>
               <div class="video-url-row">
                 <input
                   id="video-url-input"
                   type="url"
-                  placeholder="https://example.com/clip.mp4"
+                  placeholder="https://example.com/photo.jpg"
                   spellcheck="false"
                   autocomplete="off"
                 />
@@ -365,8 +382,8 @@
                 </button>
               </div>
               <p class="settings-note">
-                A direct link to a video file. A YouTube or Vimeo page will not
-                work — those are web pages, not video files.
+                A direct link to a picture or a video file. A YouTube or Vimeo
+                page will not work — those are web pages, not files.
               </p>
               <span
                 id="video-url-status"
@@ -375,7 +392,121 @@
               ></span>
             </div>
 
+            <div class="sub-pane" sub-pane="color">
+              <div class="item">
+                <p>Show</p>
+                <div class="bg-mode-row">
+                  <button class="settings-button" type="button" data-bg-mode-btn="media">
+                    Picture or video
+                  </button>
+                  <button class="settings-button" type="button" data-bg-mode-btn="color">
+                    Solid colour
+                  </button>
+                  <button class="settings-button" type="button" data-bg-mode-btn="gradient">
+                    Gradient
+                  </button>
+                </div>
+              </div>
+              <div class="item">
+                <span>Solid Colour</span>
+                <div class="color-input-group">
+                  <input type="text" class="color-swatch" id="bg-color-picker" data-palette />
+                  <input
+                    type="text"
+                    class="hex-input"
+                    id="bg-color-hex"
+                    placeholder="#16181D"
+                    maxlength="9"
+                    spellcheck="false"
+                  />
+                </div>
+              </div>
+              <div class="item">
+                <span>Gradient From</span>
+                <div class="color-input-group">
+                  <input type="text" class="color-swatch" id="bg-gradient-from" data-palette />
+                  <input
+                    type="text"
+                    class="hex-input"
+                    id="bg-gradient-from-hex"
+                    placeholder="#1F1C2C"
+                    maxlength="9"
+                    spellcheck="false"
+                  />
+                </div>
+              </div>
+              <div class="item">
+                <span>Gradient To</span>
+                <div class="color-input-group">
+                  <input type="text" class="color-swatch" id="bg-gradient-to" data-palette />
+                  <input
+                    type="text"
+                    class="hex-input"
+                    id="bg-gradient-to-hex"
+                    placeholder="#928DAB"
+                    maxlength="9"
+                    spellcheck="false"
+                  />
+                </div>
+              </div>
+              <div class="item">
+                <p>Gradient Angle</p>
+                <div class="range-slider">
+                  <input
+                    class="range-slider__range"
+                    type="range"
+                    value="135"
+                    min="0"
+                    max="360"
+                    id="bg-gradient-angle"
+                  />
+                  <span class="range-slider__value">135</span>
+                </div>
+              </div>
+              <div class="item">
+                <p class="settings-note">
+                  Changing a colour switches to it. Picking anything under
+                  Presets, Uploads or Links switches back to that.
+                </p>
+              </div>
+            </div>
+
             <div class="sub-pane" sub-pane="other">
+              <p>Fit</p>
+              <select id="bg-fit-select">
+                <option value="cover">Fill the screen (crop)</option>
+                <option value="contain">Show all of it</option>
+                <option value="fill">Stretch</option>
+              </select>
+              <p>Position</p>
+              <select id="bg-position-select">
+                <option value="center">Centre</option>
+                <option value="top">Top</option>
+                <option value="bottom">Bottom</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+              </select>
+              <p>Change Background</p>
+              <select id="bg-rotate-select">
+                <option value="off">Never</option>
+                <option value="newtab">Every new tab</option>
+                <option value="5m">Every 5 minutes</option>
+                <option value="30m">Every 30 minutes</option>
+                <option value="1h">Every hour</option>
+                <option value="1d">Every day</option>
+              </select>
+              <p>Choose From</p>
+              <select id="bg-rotate-pool-select">
+                <option value="mine">My uploads and links</option>
+                <option value="images">Pictures only</option>
+                <option value="presets">Presets</option>
+                <option value="all">Everything</option>
+              </select>
+              <p>Order</p>
+              <select id="bg-rotate-order-select">
+                <option value="shuffle">Shuffle</option>
+                <option value="order">In order</option>
+              </select>
               <p>Blur</p>
               <div class="range-slider">
                 <input
@@ -2022,6 +2153,7 @@
     <script src="assets/js/bookmark.js"></script>
     <script src="assets/js/shortcuts.js"></script>
     <script src="assets/js/todo.js"></script>
+    <script src="assets/js/background-modes.js"></script>
     <script src="assets/js/background-video.js"></script>
     <script src="assets/js/background.js"></script>
     <!-- Before quote.js: fills every font picker, including the quote's own,

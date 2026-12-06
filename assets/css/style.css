@@ -87,6 +87,39 @@ video {
   z-index: -1;
 }
 
+/* The background is one of three things, chosen by two attributes on <body>
+   that background-modes.js keeps: data-bg-mode (media, color, gradient) and,
+   for media, data-bg-kind (video, image). Whichever is not showing is taken
+   out altogether rather than hidden behind the one that is. */
+#bg-image,
+#bg-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  z-index: -1;
+  display: none;
+}
+
+#bg-video,
+#bg-image {
+  object-fit: var(--bg-fit, cover);
+  object-position: var(--bg-position, center);
+}
+
+body[data-bg-mode="color"] #bg-fill,
+body[data-bg-mode="gradient"] #bg-fill,
+body[data-bg-mode="media"][data-bg-kind="image"] #bg-image {
+  display: block;
+}
+
+body[data-bg-mode="color"] #bg-video,
+body[data-bg-mode="gradient"] #bg-video,
+body[data-bg-kind="image"] #bg-video {
+  display: none;
+}
+
 #foreground {
   position: absolute;
   top: 0;
