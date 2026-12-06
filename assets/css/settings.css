@@ -436,6 +436,8 @@
   color: #ffffff;
 }
 
+/* The selected tab is a solid block of the accent with white on it, so it
+   reads at a glance over any background showing through the glass. */
 #settings-sidebar .tabs > li.active {
   background: rgba(var(--accent-rgb, 26, 188, 156), 0.55);
   color: #ffffff;
@@ -1885,5 +1887,24 @@ input::-moz-focus-outer {
 
 #settings-sidebar .sub-pane > .item {
   width: 100%;
+}
+
+/* Sidebar tab icons: drawn in the tab's own text colour, so they follow
+   hover and the selected state without rules of their own. */
+#settings-sidebar .tabs > li .tab-icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#settings-sidebar .tabs > li > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
