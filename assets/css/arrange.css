@@ -142,6 +142,28 @@ body.arranging .arrange-target:hover {
   outline-color: var(--accent-color, #1abc9c);
 }
 
+/* Part of the selection a drag will pick up — see arrangeSelection in
+   arrange.js. Solid where an unselected widget is dashed, so a group reads as
+   a group before it is moved. */
+body.arranging .arrange-target.arrange-selected {
+  outline-color: var(--accent-color, #1abc9c);
+  outline-style: solid;
+}
+
+/* The box dragged out over empty page to select several widgets at once. */
+#arrange-marquee {
+  display: none;
+  position: fixed;
+  z-index: 998;
+  border: 1px solid var(--accent-color, #1abc9c);
+  background: rgba(var(--accent-rgb, 26, 188, 156), 0.14);
+  pointer-events: none;
+}
+
+#arrange-marquee.on {
+  display: block;
+}
+
 /* Dragging writes left/top on every pointermove. A widget whose own CSS
    animates left/top then eases toward the cursor rather than following it,
    which reads as lag and, on a fast drag, as the box tearing away from the

@@ -1,5 +1,6 @@
 // Arrange mode: drag widgets around the page instead of typing offsets into
-// Settings. Dropping a widget hands the result to its position control, so the
+// Settings — one at a time, or several at once after dragging a box around
+// them. Dropping a widget hands the result to its position control, so the
 // align buttons and the number inputs stay the source of truth.
 
 // How close to a centre line counts as centred. Snapping to the class rather
@@ -40,6 +41,7 @@ function showGuides(x, y) {
 function setArranging(on) {
     document.body.classList.toggle('arranging', on);
     if (!on) {
+        setArrangeSelection([]);
         showGuides(false, false);
         clearAlignGuides();
         hideReadout();
@@ -63,9 +65,11 @@ function setArranging(on) {
 // drag, so their rects do not change, and re-querying getBoundingClientRect
 // on every widget on every mouse move is the kind of cost a drag can least
 // afford.
-function captureAlignTargets(dragEl) {
+// Everything selected is moving together, so none of it is a thing to line up
+// with — only the widgets being left where they are.
+function captureAlignTargets() {
     return arrangeTargets
-        .filter(el => el !== dragEl && !el.classList.contains('widget-hidden'))
+        .filter(el => !arrangeSelection.has(el) && !el.classList.contains('widget-hidden'))
         .map(el => {
             const r = el.getBoundingClientRect();
             return { L: r.left, T: r.top, R: r.right, B: r.bottom, CX: (r.left + r.right) / 2, CY: (r.top + r.bottom) / 2 };
@@ -214,8 +218,8 @@ CLOCK_RESIZE_HANDLES.forEach(({ edge, axis, sign, centerClass }) => {
         clockResize = null;
 
         clockPositionWrapper.classList.remove('arrange-resizing');
-        // Saved on the way out rather than on every move: one write, and one
-        // push through sync.js, for the whole drag.
+        // Saved on the way out rather than on every move: one write for the
+        // whole drag.
         localStorage.setItem('clock-scale', clockScale);
     }));
 });
@@ -257,8 +261,8 @@ searchResizeHandle.addEventListener('pointermove', e => {
     searchResize = null;
 
     searchWrapper.classList.remove('arrange-resizing');
-    // Saved on the way out rather than on every move: one write, and one
-    // push through sync.js, for the whole drag.
+    // Saved on the way out rather than on every move: one write for the
+    // whole drag.
     localStorage.setItem('search-width', searchRestWidth);
 }));
 
@@ -310,8 +314,8 @@ QUOTE_RESIZE_HANDLES.forEach(({ edge, sign }) => {
         quoteResize = null;
 
         quoteWrapper.classList.remove('arrange-resizing');
-        // Saved on the way out rather than on every move: one write, and one
-        // push through sync.js, for the whole drag.
+        // Saved on the way out rather than on every move: one write for the
+        // whole drag.
         localStorage.setItem(QUOTE_MAX_WIDTH_KEY, quoteMaxWidth);
     }));
 });
@@ -345,6 +349,92 @@ document.addEventListener('click', e => {
 // so that case is let through instead.
 const clamp = (value, min, max) => (max < min ? value : Math.min(Math.max(value, min), max));
 
+// ---------------------------
+// Selection
+// ---------------------------
+// Which widgets a drag picks up. Pressing on one that is not selected selects
+// just that one, so moving a single widget is the same one gesture it always
+// was; a box dragged out over empty page selects everything it touches, and
+// pressing on any member of that selection then moves all of it together.
+const arrangeSelection = new Set();
+
+function setArrangeSelection(elements) {
+    arrangeSelection.forEach(el => el.classList.remove('arrange-selected'));
+    arrangeSelection.clear();
+    elements.forEach(el => {
+        arrangeSelection.add(el);
+        el.classList.add('arrange-selected');
+    });
+}
+
+// Drawn from here rather than kept in the markup: it exists for the length of
+// one press and nothing else needs to find it.
+const arrangeMarquee = document.createElement('div');
+arrangeMarquee.id = 'arrange-marquee';
+arrangeMarquee.setAttribute('aria-hidden', 'true');
+document.body.appendChild(arrangeMarquee);
+
+let marquee = null;
+
+// Anything that is its own control is left alone, so pressing Done, a resize
+// grip or a task in the todo panel does not start a box underneath it.
+const MARQUEE_IGNORES = '.arrange-target, #arrange-bar, #todo-panel, button, input, select, textarea, a';
+
+document.addEventListener('pointerdown', e => {
+    if (!document.body.classList.contains('arranging') || e.button !== 0) return;
+    if (e.target.closest(MARQUEE_IGNORES)) return;
+
+    // Otherwise the press starts a text selection across the page.
+    e.preventDefault();
+
+    marquee = {
+        startX: e.clientX,
+        startY: e.clientY,
+        // Shift adds to what is already selected instead of replacing it.
+        base: e.shiftKey ? [...arrangeSelection] : [],
+        // Measured once: nothing moves while a box is being drawn.
+        candidates: arrangeTargets
+            .filter(el => !el.classList.contains('widget-hidden'))
+            .map(el => ({ el, rect: el.getBoundingClientRect() }))
+            .filter(({ rect }) => rect.width && rect.height),
+    };
+
+    setArrangeSelection(marquee.base);
+    document.documentElement.setPointerCapture(e.pointerId);
+});
+
+document.addEventListener('pointermove', e => {
+    if (!marquee) return;
+
+    const left = Math.min(marquee.startX, e.clientX);
+    const top = Math.min(marquee.startY, e.clientY);
+    const right = Math.max(marquee.startX, e.clientX);
+    const bottom = Math.max(marquee.startY, e.clientY);
+
+    arrangeMarquee.style.left = `${left}px`;
+    arrangeMarquee.style.top = `${top}px`;
+    arrangeMarquee.style.width = `${right - left}px`;
+    arrangeMarquee.style.height = `${bottom - top}px`;
+    arrangeMarquee.classList.add('on');
+
+    // Touching counts, the way it does in Figma: a widget does not have to be
+    // wholly inside the box, which matters for one as wide as the search bar.
+    const touched = marquee.candidates
+        .filter(({ rect }) => rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top)
+        .map(({ el }) => el);
+
+    setArrangeSelection(new Set([...marquee.base, ...touched]));
+});
+
+['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, () => {
+    if (!marquee) return;
+    marquee = null;
+    arrangeMarquee.classList.remove('on');
+}));
+
+// ---------------------------
+// Dragging
+// ---------------------------
 let arrangeDrag = null;
 
 function centreOffsets(rect) {
@@ -356,30 +446,62 @@ function centreOffsets(rect) {
 
 arrangeTargets.forEach(el => {
     el.addEventListener('pointerdown', e => {
-        if (!document.body.classList.contains('arranging')) return;
+        if (!document.body.classList.contains('arranging') || e.button !== 0) return;
         e.preventDefault();
 
-        const rect = el.getBoundingClientRect();
+        // Shift+click adds or removes one widget without moving anything.
+        if (e.shiftKey) {
+            const next = new Set(arrangeSelection);
+            if (!next.delete(el)) next.add(el);
+            setArrangeSelection(next);
+            return;
+        }
 
-        // Take over from the centring classes, which use !important, so the
-        // move is a plain left/top change rather than a fight with the CSS.
-        el.classList.remove('horizontal-center', 'vertical-center');
-        el.style.left = `${rect.left}px`;
-        el.style.top = `${rect.top}px`;
-        el.style.right = 'unset';
-        el.style.bottom = 'unset';
+        if (!arrangeSelection.has(el)) setArrangeSelection([el]);
+
+        // Every rect is read before any widget is touched, so taking one off
+        // its centring class cannot shift what the next one measures.
+        const items = [...arrangeSelection]
+            .filter(member => member === el || !member.classList.contains('widget-hidden'))
+            .map(member => ({ el: member, rect: member.getBoundingClientRect() }));
+
+        // The box around everything being moved. It is what gets clamped to
+        // the window and snapped, as if the selection were one widget — for a
+        // single widget it is simply that widget's own rect.
+        const box = {
+            left: Math.min(...items.map(i => i.rect.left)),
+            top: Math.min(...items.map(i => i.rect.top)),
+            right: Math.max(...items.map(i => i.rect.right)),
+            bottom: Math.max(...items.map(i => i.rect.bottom)),
+        };
+
+        items.forEach(item => {
+            // Take over from the centring classes, which use !important, so the
+            // move is a plain left/top change rather than a fight with the CSS.
+            item.el.classList.remove('horizontal-center', 'vertical-center');
+            item.el.style.left = `${item.rect.left}px`;
+            item.el.style.top = `${item.rect.top}px`;
+            item.el.style.right = 'unset';
+            item.el.style.bottom = 'unset';
+            item.el.classList.add('arrange-dragging');
+
+            // Where this widget sits inside the box, which is what stays fixed
+            // while the box moves.
+            item.dx = item.rect.left - box.left;
+            item.dy = item.rect.top - box.top;
+        });
 
         arrangeDrag = {
             el,
-            grabX: e.clientX - rect.left,
-            grabY: e.clientY - rect.top,
-            width: rect.width,
-            height: rect.height,
-            alignTargets: captureAlignTargets(el),
+            items,
+            grabX: e.clientX - box.left,
+            grabY: e.clientY - box.top,
+            width: box.right - box.left,
+            height: box.bottom - box.top,
+            alignTargets: captureAlignTargets(),
         };
 
         el.setPointerCapture(e.pointerId);
-        el.classList.add('arrange-dragging');
     });
 
     el.addEventListener('pointermove', e => {
@@ -418,43 +540,58 @@ arrangeTargets.forEach(el => {
         }
         drawAlignGuides(alignGuides);
 
-        el.style.left = `${left}px`;
-        el.style.top = `${top}px`;
+        arrangeDrag.items.forEach(item => {
+            item.el.style.left = `${left + item.dx}px`;
+            item.el.style.top = `${top + item.dy}px`;
+        });
     });
 
     ['pointerup', 'pointercancel'].forEach(type => el.addEventListener(type, () => {
         if (!arrangeDrag || arrangeDrag.el !== el) return;
+        const { items } = arrangeDrag;
         arrangeDrag = null;
 
-        el.classList.remove('arrange-dragging');
         showGuides(false, false);
         clearAlignGuides();
 
-        const rect = el.getBoundingClientRect();
-        const centre = centreOffsets(rect);
+        // A widget moved on its own counts as centred anywhere inside the snap
+        // distance, as it always has. One moved as part of a group has to be
+        // on the line itself: the group was placed as a whole, and pulling
+        // whichever members happened to land near the middle onto it would
+        // shift them against the ones beside them.
+        const centreTolerance = items.length > 1 ? 1 : ARRANGE_SNAP;
 
-        // Anchor to whichever edge the widget ended up nearer, so it keeps its
-        // relationship to that edge when the window changes size.
-        let horizontal = 'left';
-        let horizontalPx = rect.left;
-        if (Math.abs(rect.left - centre.x) <= ARRANGE_SNAP) {
-            horizontal = 'horizontal-center';
-            horizontalPx = 0;
-        } else if (rect.left > window.innerWidth - rect.right) {
-            horizontal = 'right';
-            horizontalPx = window.innerWidth - rect.right;
-        }
+        // Measured before any is placed, for the same reason as on the way in.
+        items.forEach(item => { item.rect = item.el.getBoundingClientRect(); });
 
-        let vertical = 'top';
-        let verticalPx = rect.top;
-        if (Math.abs(rect.top - centre.y) <= ARRANGE_SNAP) {
-            vertical = 'vertical-center';
-            verticalPx = 0;
-        } else if (rect.top > window.innerHeight - rect.bottom) {
-            vertical = 'bottom';
-            verticalPx = window.innerHeight - rect.bottom;
-        }
+        items.forEach(({ el: member, rect }) => {
+            member.classList.remove('arrange-dragging');
 
-        widgetPositionControls.get(el.id).place(horizontal, horizontalPx, vertical, verticalPx);
+            const centre = centreOffsets(rect);
+
+            // Anchor to whichever edge the widget ended up nearer, so it keeps
+            // its relationship to that edge when the window changes size.
+            let horizontal = 'left';
+            let horizontalPx = rect.left;
+            if (Math.abs(rect.left - centre.x) <= centreTolerance) {
+                horizontal = 'horizontal-center';
+                horizontalPx = 0;
+            } else if (rect.left > window.innerWidth - rect.right) {
+                horizontal = 'right';
+                horizontalPx = window.innerWidth - rect.right;
+            }
+
+            let vertical = 'top';
+            let verticalPx = rect.top;
+            if (Math.abs(rect.top - centre.y) <= centreTolerance) {
+                vertical = 'vertical-center';
+                verticalPx = 0;
+            } else if (rect.top > window.innerHeight - rect.bottom) {
+                vertical = 'bottom';
+                verticalPx = window.innerHeight - rect.bottom;
+            }
+
+            widgetPositionControls.get(member.id).place(horizontal, horizontalPx, vertical, verticalPx);
+        });
     }));
 });
