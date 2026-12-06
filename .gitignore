@@ -1,3 +1,4 @@
 # Store packages, rebuilt by tools/make-package.js
 dist/
 promo/
+*.env
