@@ -1275,8 +1275,8 @@ document.addEventListener('keydown', e => {
 // Not Ctrl+Tab: Chrome keeps that one for switching browser tabs and a page
 // cannot cancel it, so the tab would change out from under the panel.
 document.addEventListener('keydown', e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-    if (e.key.toLowerCase() !== 'k') return;
+    // Which key this is lives in keys.js, where it can be changed.
+    if (!matchesKey(e, 'console')) return;
 
     e.preventDefault();
 

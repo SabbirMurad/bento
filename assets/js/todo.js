@@ -286,12 +286,8 @@ document.addEventListener('keydown', e => {
 // browser chrome. Guarded to editable elements so typing "t" anywhere else
 // still works.
 document.addEventListener('keydown', e => {
-    if (e.key.toLowerCase() !== 't' || e.ctrlKey || e.metaKey || e.altKey) return;
-
-    const target = e.target;
-    const isEditable = target.isContentEditable
-        || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-    if (isEditable) return;
+    // Which key this is lives in keys.js, where it can be changed.
+    if (!matchesKey(e, 'todo')) return;
 
     e.preventDefault();
 

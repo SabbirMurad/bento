@@ -24,6 +24,23 @@
 const BACKUP_FORMAT = 'bento-backup';
 const BACKUP_VERSION = 1;
 
+// Settings that are content, not look, even though they sit in localStorage
+// beside the look: which Google services were picked, and whose GitHub the
+// console reads. A preset neither carries these nor touches them.
+const CONTENT_SETTING_KEYS = new Set([
+    'google-items',
+    'console-github-user',
+    // Search keywords are a person's own list of sites, like shortcuts. Who
+    // they ask for suggestions is theirs too: a preset should not quietly
+    // start sending someone's typing to a different company.
+    'search-keywords',
+    // Keyboard shortcuts are habit, not look.
+    'key-bindings',
+    // When the background last rotated: bookkeeping, not look.
+    'bg-rotated-at',
+    'search-suggest-provider',
+]);
+
 // Marks a preset that has been applied but not yet confirmed — see the
 // "Preset preview" section near the bottom of this file.
 const PENDING_PRESET_KEY = 'bento-pending-preset';

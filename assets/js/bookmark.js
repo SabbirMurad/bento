@@ -491,8 +491,8 @@ document.addEventListener('keydown', e => {
 // Ctrl+B (Cmd+B on a Mac) opens the panel from anywhere on the page, with the
 // icon showing or hidden — it is the fastest way to the tree either way.
 document.addEventListener('keydown', e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-    if (e.key.toLowerCase() !== 'b') return;
+    // Which key this is lives in keys.js, where it can be changed.
+    if (!matchesKey(e, 'bookmarks')) return;
 
     e.preventDefault();
 

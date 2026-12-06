@@ -311,12 +311,8 @@ document.addEventListener('keydown', e => {
 // combination back from the browser chrome itself. Guarded to editable
 // elements so typing "g" in the search bar or anywhere else still works.
 document.addEventListener('keydown', e => {
-    if (e.key.toLowerCase() !== 'g' || e.ctrlKey || e.metaKey || e.altKey) return;
-
-    const target = e.target;
-    const isEditable = target.isContentEditable
-        || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-    if (isEditable) return;
+    // Which key this is lives in keys.js, where it can be changed.
+    if (!matchesKey(e, 'google')) return;
 
     e.preventDefault();
 

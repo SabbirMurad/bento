@@ -44,8 +44,8 @@ settingsBtn.onclick = openSettings;
 // appearing behind the panel — and there is nothing on a new tab page worth
 // saving anyway.
 document.addEventListener('keydown', e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-    if (e.key.toLowerCase() !== 's') return;
+    // Which key this is lives in keys.js, where it can be changed.
+    if (!matchesKey(e, 'settings')) return;
 
     e.preventDefault();
 
@@ -904,8 +904,8 @@ const searchInput = searchWrapper.querySelector('input');
 // Ctrl+/ (Cmd+/ on a Mac) focuses the search bar from anywhere on the page —
 // same modifier pattern as Ctrl+S for settings and Ctrl+K for the console.
 document.addEventListener('keydown', e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-    if (e.key !== '/') return;
+    // Which key this is lives in keys.js, where it can be changed.
+    if (!matchesKey(e, 'search')) return;
 
     e.preventDefault();
     searchInput.focus();

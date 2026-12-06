@@ -1200,7 +1200,7 @@
               </label>
             </div>
             <p class="settings-note">
-              Ctrl+K still opens the terminal with the icon hidden.
+              Its keyboard shortcut still opens the terminal with the icon hidden.
             </p>
             <div
               class="item position"
@@ -1221,7 +1221,7 @@
               </label>
             </div>
             <p class="settings-note">
-              Ctrl+S still opens settings with the icon hidden.
+              Its keyboard shortcut still opens settings with the icon hidden.
             </p>
             <div
               class="item position"
@@ -1242,7 +1242,7 @@
               </label>
             </div>
             <p class="settings-note">
-              G still opens the Google overview with the icon hidden.
+              Its keyboard shortcut still opens the Google overview with the icon hidden.
             </p>
             <div
               class="item position"
@@ -1263,7 +1263,7 @@
               </label>
             </div>
             <p class="settings-note">
-              T still opens the list with the icon hidden. Tasks can also be
+              Its keyboard shortcut still opens the list with the icon hidden. Tasks can also be
               added, finished or removed from the console — type help there.
             </p>
             <div
@@ -1285,7 +1285,7 @@
               </label>
             </div>
             <p class="settings-note">
-              Ctrl+B still opens bookmarks with the icon hidden.
+              Its keyboard shortcut still opens bookmarks with the icon hidden.
             </p>
             <div
               class="item position"
@@ -1300,6 +1300,20 @@
             class="item-wrapper"
             item-name="general"
           >
+            <ul class="sub-tabs">
+              <li class="active" sub-tab-btn="theme">Theme</li>
+              <li sub-tab-btn="glass">Glass</li>
+              <li sub-tab-btn="page">Font</li>
+              <li sub-tab-btn="layout">Layout</li>
+              <li sub-tab-btn="css">Custom CSS</li>
+              <li sub-tab-btn="keys">Keys</li>
+            </ul>
+
+            <div class="sub-pane active" sub-pane="theme">
+            <div class="item">
+              <p>Palettes</p>
+              <div id="theme-presets" class="theme-presets"></div>
+            </div>
             <div class="item">
               <span>Palette Text</span>
               <div class="color-input-group">
@@ -1486,29 +1500,85 @@
                 Arrange on page
               </button>
             </div>
-            <div class="item">
-              <p>Settings Backup</p>
-              <div class="backup-actions">
-                <button
-                  id="export-settings"
-                  class="settings-button"
-                  type="button"
-                >
-                  Export
-                </button>
-                <button
-                  id="import-settings"
-                  class="settings-button"
-                  type="button"
-                >
-                  Import
-                </button>
-                <input
-                  id="import-settings-file"
-                  type="file"
-                  accept="application/json,.json"
-                  hidden
-                />
+            </div>
+
+            <div class="sub-pane" sub-pane="css">
+              <div class="item">
+                <p>Custom CSS</p>
+                <textarea
+                  id="custom-css-input"
+                  class="custom-css-input"
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  placeholder="#clock-wrapper { letter-spacing: 0.1em; }"
+                ></textarea>
+                <div class="backup-actions">
+                  <button id="custom-css-clear" class="settings-button" type="button">
+                    Clear
+                  </button>
+                </div>
+                <span
+                  id="custom-css-status"
+                  class="settings-status"
+                  role="status"
+                ></span>
+                <p class="settings-note">
+                  Applied as you type, after the page's own styles. It travels
+                  with exports and saved presets. Only styles: nothing here can
+                  run a script.
+                </p>
+              </div>
+              <div class="item">
+                <p>Variables you can set</p>
+                <pre class="css-reference">body {
+  --page-text-color: #ffffff;
+  --accent-color: #1abc9c;
+  --glass-bg-color: #99988b2e;
+  --page-font-family: Archivo;
+
+  --glass-blur: 6px;
+  --glass-border-opacity: 0.15;
+  --glass-border-width: 1px;
+  --glass-shadow-opacity: 0.08;
+
+  --search-height: 40px;
+  --search-radius: 12px;
+  --search-font-size: 14px;
+  --search-text-color: #ffffff;
+
+  --corner-icon-size: 18px;
+  --corner-icon-radius: 8px;
+  --todo-panel-width: 380px;
+}</pre>
+                <p>Parts of the page</p>
+                <pre class="css-reference">#clock-wrapper      #search-wrapper
+#shortcuts-wrapper  #quote-wrapper
+#bookmark-btn       #google-wrapper
+#todo-btn           #todo-panel
+#console-btn        #settings-btn
+.glass-card         every glass surface
+#shortcuts-wrapper .item           a tile
+#shortcuts-wrapper .shortcut-title its title</pre>
+              </div>
+            </div>
+            <div class="sub-pane" sub-pane="keys">
+              <div class="item">
+                <p>Keyboard Shortcuts</p>
+                <ul id="key-list" class="key-list"></ul>
+                <span id="key-status" class="settings-status" role="status"></span>
+                <div class="backup-actions">
+                  <button id="key-reset" class="settings-button" type="button">
+                    Reset to defaults
+                  </button>
+                </div>
+                <p class="settings-note">
+                  Press a shortcut to change it, then press the keys you want.
+                  A single letter works anywhere except while typing in a
+                  field. Some combinations, like Ctrl+T, belong to Chrome and
+                  cannot be used. Shortcuts stay on this computer and are not
+                  part of presets.
+                </p>
               </div>
             </div>
           </div>
@@ -1933,6 +2003,7 @@
     <!-- First: patches localStorage so every later write mirrors to sync. -->
     <script src="assets/js/sync.js"></script>
     <script src="assets/js/utils.js"></script>
+    <script src="assets/js/keys.js"></script>
     <!-- Before settings.js: makes every .color-swatch input reactive so
          settings.js's own colorPicker.value = ... assignments repaint it. -->
     <script src="assets/js/colorpicker.js"></script>
