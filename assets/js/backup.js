@@ -417,12 +417,34 @@ if (marketForm) {
         showMarketStatus('Loading…');
 
         try {
-            const { preset, title } = await loadFromMarket(code);
-            // Kept before it is previewed, so it is in My Presets whether the
-            // preview is kept or reverted. The preset's own code is what tells
-            // a second load of the same one from a different preset.
+            // The preset's own code is what tells a second load of the same
+            // one from a different preset.
             const itemCode = (code.toUpperCase().match(/BP[A-Z0-9]{10}/) || [null])[0];
-            const name = await keepMarketPreset(preset, title, itemCode);
+
+            // A preset loaded before is already here, picture and all, so the
+            // market is not asked for it twice. Deleting it from My Presets is
+            // what makes the next load fetch the seller's latest.
+            const kept = await findMarketPreset(itemCode);
+            if (kept) {
+                if (!await startPreview(kept.backup, kept.name)) {
+                    showMarketStatus('Something else is still being applied.', true);
+                    return;
+                }
+                showMarketStatus(`Previewing ${kept.name} from My Presets. Reloading…`);
+                setTimeout(() => location.reload(), 400);
+                return;
+            }
+
+            const { preset, title, thumbnail } = await loadFromMarket(code);
+            // Kept before it is previewed, so it is in My Presets whether the
+            // preview is kept or reverted.
+            // The seller's own screenshot is what My Presets shows for it. Only
+            // a path on the market's own media route is taken: the address is
+            // built here, never used as the server sent it.
+            const image = typeof thumbnail === 'string' && /^\/market\/media\/[\w-]+\.png$/.test(thumbnail)
+                ? MARKET_SITE + thumbnail
+                : null;
+            const name = await keepMarketPreset(preset, title, itemCode, image);
 
             if (!await startPreview(preset, name)) {
                 showMarketStatus('Something else is still being applied.', true);
