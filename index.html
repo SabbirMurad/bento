@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="assets/css/quote.css" />
     <link rel="stylesheet" href="assets/css/arrange.css" />
     <link rel="stylesheet" href="assets/css/console.css" />
+    <link rel="stylesheet" href="assets/css/dropdown.css" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1130,6 +1131,17 @@
               </label>
             </div>
             <div class="item">
+              <p>Quotes</p>
+              <div class="bg-mode-row">
+                <button class="settings-button" type="button" data-quote-mode-btn="single">
+                  One quote
+                </button>
+                <button class="settings-button" type="button" data-quote-mode-btn="multiple">
+                  Several, taking turns
+                </button>
+              </div>
+            </div>
+            <div class="item" data-quote-pane="single">
               <p>Quote</p>
               <textarea
                 id="quote-input"
@@ -1137,6 +1149,43 @@
                 placeholder="Write something worth reading every day&hellip;"
                 spellcheck="false"
               ></textarea>
+            </div>
+            <div class="item quote-list-item" data-quote-pane="multiple" hidden>
+              <p>Your Quotes</p>
+              <ul id="quote-list" class="quote-list"></ul>
+              <div class="backup-actions">
+                <button id="quote-add" class="settings-button" type="button">
+                  Add a quote
+                </button>
+              </div>
+              <span id="quote-list-status" class="settings-status" role="status"></span>
+            </div>
+            <div class="item" data-quote-pane="multiple" hidden>
+              <p>Order</p>
+              <select id="quote-order-select">
+                <option value="random">Random</option>
+                <option value="order">In the order above</option>
+              </select>
+              <p>Change</p>
+              <div class="quote-every">
+                <span class="quote-every-word">Every</span>
+                <input
+                  id="quote-every-input"
+                  type="number"
+                  min="1"
+                  max="999"
+                  step="1"
+                  value="1"
+                  aria-label="How many"
+                />
+                <select id="quote-unit-select" aria-label="Unit of time">
+                  <option value="newtab">New tab</option>
+                  <option value="s">Seconds</option>
+                  <option value="m">Minutes</option>
+                  <option value="h">Hours</option>
+                  <option value="d">Days</option>
+                </select>
+              </div>
             </div>
             <div class="item">
               <span>Text Color</span>

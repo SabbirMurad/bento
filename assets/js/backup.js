@@ -38,6 +38,9 @@ const CONTENT_SETTING_KEYS = new Set([
     'key-bindings',
     // When the background last rotated: bookkeeping, not look.
     'bg-rotated-at',
+    // Which of several quotes has the turn, and since when: the same.
+    'quote-current',
+    'quote-changed-at',
     'search-suggest-provider',
 ]);
 

@@ -108,3 +108,141 @@
   border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.6);
   background: rgba(255, 255, 255, 0.09);
 }
+
+/* The words fade while one quote hands over to the next. */
+#quote-text {
+  transition: opacity 0.45s ease;
+}
+
+#quote-text.quote-changing {
+  opacity: 0;
+}
+
+/* ---------------------------
+   Several quotes: the list in the settings panel
+   --------------------------- */
+#settings-sidebar .item-wrapper .item.quote-list-item {
+  width: 100%;
+}
+
+#settings-sidebar .item-wrapper .item[data-quote-pane][hidden] {
+  display: none;
+}
+
+#settings-sidebar .quote-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#settings-sidebar .quote-list:empty {
+  display: none;
+}
+
+#settings-sidebar .quote-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+#settings-sidebar .quote-row-number {
+  flex: none;
+  width: 18px;
+  padding-top: 10px;
+  font-size: 11.5px;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+
+#settings-sidebar .quote-row textarea {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 52px;
+  resize: vertical;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: white;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  outline: none;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+#settings-sidebar .quote-row textarea::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+#settings-sidebar .quote-row textarea:focus {
+  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.6);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+#settings-sidebar .quote-row-remove {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+#settings-sidebar .quote-row-remove:hover,
+#settings-sidebar .quote-row-remove:focus-visible {
+  color: #ff6b6b;
+  border-color: rgba(255, 107, 107, 0.5);
+  background: rgba(255, 107, 107, 0.12);
+  outline: none;
+}
+
+/* "Every [5] [Minutes]" on one line. */
+#settings-sidebar .quote-every {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#settings-sidebar .quote-every-word {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+#settings-sidebar .quote-every input {
+  width: 64px;
+  box-sizing: border-box;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+#settings-sidebar .quote-every input:disabled {
+  opacity: 0.35;
+}
+
+#settings-sidebar .quote-every input:focus {
+  border-color: rgba(var(--accent-rgb, 26, 188, 156), 0.6);
+}
