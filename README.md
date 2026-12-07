@@ -117,7 +117,7 @@ node tools/test-bookmarks.js       # the bookmark tree after a reorder or a move
 1. Bump `"version"` in `manifest.json`. The store rejects a version it has
    already accepted.
 2. `node tools/make-package.js`
-3. Upload `dist/bento-<version>.zip` at the
+3. Upload `dist/bento - new tab-<version>.zip` at the
    [Developer Dashboard](https://chrome.google.com/webstore/devconsole) under
    Package → Upload new package.
 
@@ -127,11 +127,16 @@ bug otherwise only appears once installed from the store.
 
 ## Permissions
 
-Three, each for one visible thing:
+Four, each for one visible thing:
 
 - `bookmarks` — the bookmarks bar
 - `history` — suggestions in the search bar
 - `storage` — shortcuts and bookmark order
+- `search` — sending a search to the browser's default search engine
+
+Search suggestions come from Google by default. Picking DuckDuckGo, Bing or
+Brave instead asks for access to that one site at that moment; nothing is
+requested until then.
 
 Settings live in `localStorage`. Only content follows you between machines:
 shortcuts, todos and bookmark order live in `chrome.storage.sync` directly, and
@@ -143,7 +148,9 @@ fit another. Export and import, or a saved setup, is how to carry a look across
 deliberately.
 
 Site icons come from Google's public favicon service and the page fonts from
-Google Fonts. There is no account, no analytics and no server.
+Google Fonts. There is no account and no analytics. The only request to bentonewtab.com is
+loading a preset from the market, which sends the preset code you pasted and
+nothing else.
 
 ## The music player, removed
 
